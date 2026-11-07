@@ -12,7 +12,7 @@
 ## 2. Download and install
 
 1. Sign into the GitHub account that owns this private repository.
-2. Open [Releases](https://github.com/fuadbadran/home-assistant-ir-manager/releases/tag/v0.2.3), expand **Assets**, and download **home-assistant-ir-manager-0.2.3.zip**. Choose the install ZIP rather than an automatic Source code archive.
+2. Open [Releases](https://github.com/fuadbadran/home-assistant-ir-manager/releases/tag/v0.2.4), expand **Assets**, and download **home-assistant-ir-manager-0.2.4.zip**. Choose the install ZIP rather than an automatic Source code archive.
 3. Extract it on your computer. Using your normal Home Assistant file-access method, copy `custom_components/daikin_ir_manager` into `/config/custom_components/`.
 4. Confirm this exact file exists: `/config/custom_components/daikin_ir_manager/manifest.json`. Avoid an extra nested ZIP folder.
 5. Restart Home Assistant once and refresh the browser.
