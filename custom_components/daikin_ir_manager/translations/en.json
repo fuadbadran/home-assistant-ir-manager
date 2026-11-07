@@ -1,0 +1,76 @@
+{
+  "title": "Daikin IR Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose Tuya Local IR devices",
+        "description": "Select one remote, or several to set up a whole project. Add the devices to Tuya Local first. Each selected remote must control a different AC. Sensors are matched only from that physical device.",
+        "data": {
+          "remotes": "Tuya Local IR remotes"
+        }
+      },
+      "model": {
+        "title": "Choose a Daikin code profile",
+        "description": "Choose by the AC or remote model number. Experimental profiles need physical testing. No signal is sent during setup. You can change this later.",
+        "data": {
+          "profile": "Daikin profile / supported models"
+        }
+      },
+      "settings": {
+        "title": "Name and temperature limits",
+        "description": "Setting up {count} AC(s). Profile models: {models}. Limits are in Celsius. Multiple devices use their room/device names automatically; choose one device later in Configure to customize its name or sensors.",
+        "data": {
+          "name": "Remote name",
+          "minimum": "Minimum target temperature (\u00b0C)",
+          "maximum": "Maximum target temperature (\u00b0C)",
+          "temperature": "Room temperature sensor (optional)",
+          "humidity": "Room humidity sensor (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_limits": "Use limits and steps supported by the selected profile.",
+      "invalid_name": "Enter a remote name.",
+      "invalid_remote": "Select an available Tuya Local remote with unambiguous sensors."
+    },
+    "abort": {
+      "no_remotes": "No unused Tuya Local remotes found. Add and enable a device in Tuya Local first.",
+      "already_configured": "This remote already has a Daikin IR Manager climate."
+    }
+  },
+  "options": {
+    "step": {
+      "model": {
+        "title": "Choose a Daikin code profile",
+        "description": "Choose by the AC or remote model number. Experimental profiles need physical testing. No signal is sent during setup. You can change this later.",
+        "data": {
+          "profile": "Daikin profile / supported models"
+        }
+      },
+      "settings": {
+        "title": "Name and temperature limits",
+        "description": "Setting up {count} AC(s). Profile models: {models}. Limits are in Celsius. Multiple devices use their room/device names automatically; choose one device later in Configure to customize its name or sensors.",
+        "data": {
+          "name": "Remote name",
+          "minimum": "Minimum target temperature (\u00b0C)",
+          "maximum": "Maximum target temperature (\u00b0C)",
+          "temperature": "Room temperature sensor (optional)",
+          "humidity": "Room humidity sensor (optional)"
+        }
+      },
+      "init": {
+        "title": "Which ACs would you like to change?",
+        "data": {
+          "devices": "ACs"
+        }
+      }
+    },
+    "error": {
+      "invalid_limits": "Use limits and steps supported by the selected profile.",
+      "invalid_name": "Enter a remote name."
+    },
+    "abort": {
+      "no_remotes": "Select at least one AC."
+    }
+  }
+}
