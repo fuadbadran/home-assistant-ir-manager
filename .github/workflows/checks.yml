@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - run: pip install homeassistant==2026.11.0
-      - run: python tests/ha_smoke.py
+      - run: python -m venv .ha-venv
+      - run: .ha-venv/bin/pip install homeassistant==2026.11.0
+      - run: |
+          source .ha-venv/bin/activate
+          python tests/ha_smoke.py
         timeout-minutes: 5
