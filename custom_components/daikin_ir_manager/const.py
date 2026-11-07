@@ -1,4 +1,4 @@
 """Constants for Daikin IR Manager."""
 DOMAIN = 'daikin_ir_manager'
 PLATFORMS = ['climate']
-VERSION = '0.2.4'
+VERSION = '0.2.5'
