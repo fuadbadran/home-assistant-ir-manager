@@ -77,6 +77,6 @@ dist=ROOT/'dist';dist.mkdir(exist_ok=True)
 with zipfile.ZipFile(dist/'daikin-ir-manager-0.1.0.zip','w',zipfile.ZIP_DEFLATED) as archive:
     for p in COMPONENT.rglob('*'):
         if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc':archive.write(p,p.relative_to(ROOT))
-    for name in ['README.md','LICENSE','LICENSE-SmartIR','PROFILES.md']:
+    for name in ['README.md','SETUP-AR.md','LICENSE','LICENSE-SmartIR','PROFILES.md']:
         if (ROOT/name).exists():archive.write(ROOT/name,name)
 print('Generated forms, services, profile catalog, and install ZIP')
