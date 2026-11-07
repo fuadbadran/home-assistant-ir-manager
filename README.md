@@ -6,9 +6,9 @@
 
 **Private repository · personal Home Assistant integration.** The blue button opens the setup wizard **after the component is installed**; it does not download private GitHub code into Home Assistant.
 
-**ابدأ هنا:** [شرح التثبيت بالعربي](SETUP-AR.md) · [ملفات موديلات دايكن](PROFILES.md)
+**Start here:** [Quick setup guide](SETUP.md) · [Daikin model profiles](PROFILES.md)
 
-**الطريقة باختصار:** ثبّت الملفات مرة واحدة، ثم اضغط الزر الأزرق. اختر جهاز Tuya Local بالاسم، ملف موديل دايكن، اسم الريموت وحدود الحرارة، ثم احفظ. تقدر تختار عدة أجهزة معًا؛ كل مكيف يحصل على كيان `climate` وحالة مستقلة، مع حرارة ورطوبة من جهازه.
+**Quick setup:** Install the files once, then click the blue button. Choose the Tuya Local device by name, select a Daikin model profile, set the remote name and temperature limits, and save. Select several devices together; each AC gets an independent climate entity and state, with temperature and humidity from its own device.
 
 Create real Home Assistant climate entities from existing **Tuya Local IR remotes**, with room temperature, humidity, and a compact English remote card. Set up one AC or a batch of 14, 15, or more without writing a YAML script per AC.
 
