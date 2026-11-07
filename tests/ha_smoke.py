@@ -56,13 +56,19 @@ async def main():
             sent=[]
             async def capture(call):sent.append(call.data)
             hass.services.async_register('remote','send_command',capture)
-            await hass.services.async_call('daikin_ir_manager','resync',{'entity_id':climate,'power':False,'mode':'cool','temperature':24,'fan':'auto'},blocking=True)
-            assert hass.states.get(climate).state=='off'
+            # No status service or observation step exists or is required.
+            assert not hass.services.has_service('daikin_ir_manager','resync')
+            assert not hass.services.has_service('daikin_ir_manager','test_profile')
             await hass.services.async_call('climate','set_temperature',{'entity_id':climate,'temperature':25},blocking=True)
-            assert sent==[],sent
+            assert len(sent)==1 and hass.states.get(climate).state=='cool',sent
             await hass.services.async_call('climate','turn_on',{'entity_id':climate},blocking=True)
-            assert len(sent)==1 and sent[0]['entity_id']==remote.entity_id,sent
+            assert len(sent)==2 and sent[0]['entity_id']==remote.entity_id,sent
             assert sent[0]['command'].startswith('b64:')
+            # Entry reload restores the assumed state and remains directly usable.
+            await hass.config_entries.async_reload(result['result'].entry_id)
+            await hass.async_block_till_done()
+            await hass.services.async_call('climate','set_fan_mode',{'entity_id':climate,'fan_mode':'low'},blocking=True)
+            assert len(sent)==3 and hass.states.get(climate).state=='cool'
             response=await hass.services.async_call('daikin_ir_manager','dashboard',{},blocking=True,return_response=True)
             assert response['dashboard']['views'][0]['cards'][0]['type']=='custom:daikin-ir-manager'
             # A second room can select a different brand without affecting room 1.
@@ -81,8 +87,8 @@ async def main():
             await hass.async_block_till_done()
             climates=[hass.states.get(e.entity_id) for e in registry.entities.values() if e.platform=='daikin_ir_manager']
             assert len(climates)==2 and any(s.attributes['ac_brand']=='LG' for s in climates)
-            assert len(sent)==1,'Creating another AC must not transmit'
-            print('PASS: real HA brand/model flow, AC naming/rename, stable entity IDs, two-brand isolation, resync, OFF setpoint, native send routing, automatic dashboard response')
+            assert len(sent)==3,'Creating another AC must not transmit'
+            print('PASS: real HA brand/model flow, AC naming/rename, direct control without status setup, reload continuity, two-brand isolation, native send routing, automatic dashboard response')
         finally:
             await hass.async_stop()
 

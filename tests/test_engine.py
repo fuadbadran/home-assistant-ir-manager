@@ -25,16 +25,17 @@ class Controls(unittest.IsolatedAsyncioTestCase):
     async def send(self,raw): self.sent.append(raw)
     async def persist(self,state): self.saved.append(engine.asdict(state))
     async def sync(self,c=None,power=False):
-        await (c or self.c).resync(power=power,mode='cool',temperature=24,fan='auto',persist=self.persist)
+        (c or self.c).state=engine.Belief(True,power,'cool',24,'auto')
 
-    async def test_unknown_does_not_transmit(self):
-        with self.assertRaises(engine.ControlError):
-            await self.c.apply(self.send,self.persist,power=True)
-        self.assertEqual(self.sent,[])
-    async def test_off_settings_never_transmit(self):
+    async def test_first_command_transmits_without_status_setup(self):
+        await self.c.apply(self.send,self.persist,power=True)
+        self.assertEqual(self.sent,[profile()['commands']['cool/auto/24']['toggle']])
+        self.assertTrue(self.c.state.power)
+    async def test_settings_from_off_send_immediately(self):
         await self.sync()
         await self.c.apply(self.send,self.persist,temperature=25)
-        self.assertEqual(self.sent,[])
+        self.assertEqual(self.sent,[profile()['commands']['cool/auto/25']['toggle']])
+        self.assertTrue(self.c.state.power)
         self.assertEqual(self.c.state.temperature,25)
     async def test_only_power_transitions_toggle(self):
         await self.sync()
@@ -44,7 +45,7 @@ class Controls(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sent[-1],profile()['commands']['cool/auto/25']['normal'])
         await self.c.apply(self.send,self.persist,power=False)
         self.assertEqual(self.sent[-1],profile()['commands']['cool/auto/25']['toggle'])
-    async def test_failure_persists_unknown_and_blocks_retry(self):
+    async def test_failure_has_no_automatic_retry_and_allows_manual_command(self):
         await self.sync()
         async def fail(raw):
             self.assertFalse(self.saved[-1]['known'])
@@ -52,9 +53,9 @@ class Controls(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(TimeoutError):
             await self.c.apply(fail,self.persist,power=True)
         self.assertFalse(self.c.state.known)
-        with self.assertRaises(engine.ControlError):
-            await self.c.apply(self.send,self.persist,power=True)
-        self.assertEqual(self.sent,[])
+        await self.c.apply(self.send,self.persist,power=True)
+        self.assertEqual(len(self.sent),1)
+        self.assertTrue(self.c.state.known)
     async def test_cancel_is_uncertain(self):
         await self.sync()
         async def cancel(raw):raise asyncio.CancelledError()
@@ -71,7 +72,8 @@ class Controls(unittest.IsolatedAsyncioTestCase):
     async def test_concurrent_on_only_toggles_once(self):
         await self.sync()
         await asyncio.gather(*(self.c.apply(self.send,self.persist,power=True) for _ in range(20)))
-        self.assertEqual(len(self.sent),1)
+        self.assertEqual(len(self.sent),20)
+        self.assertEqual(self.sent.count(profile()['commands']['cool/auto/24']['toggle']),1)
     async def test_limits_and_invalid_fan(self):
         await self.sync(power=True)
         for t in [15,31,float('nan'),float('inf'),24.5]:
@@ -80,10 +82,11 @@ class Controls(unittest.IsolatedAsyncioTestCase):
         await self.c.apply(self.send,self.persist,mode='dry')
         with self.assertRaises(engine.ControlError):
             await self.c.apply(self.send,self.persist,fan='high')
-    async def test_profile_test_no_power_toggle_and_requires_resync(self):
-        await self.c.test(self.send,self.persist)
-        self.assertEqual(self.sent[0],profile()['commands']['cool/auto/24']['normal'])
-        self.assertFalse(self.c.state.known)
+    async def test_repeating_settings_resends_without_extra_power_toggle(self):
+        await self.c.apply(self.send,self.persist,power=True)
+        await self.c.apply(self.send,self.persist,temperature=24)
+        await self.c.apply(self.send,self.persist,temperature=24)
+        self.assertEqual(self.sent[1:],[profile()['commands']['cool/auto/24']['normal']]*2)
     async def test_explicit_off_profile(self):
         c=engine.Controller(profile('1100'))
         c.state=engine.Belief(True,True,'cool',24,c.fans('cool')[0])
