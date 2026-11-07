@@ -8,6 +8,8 @@
 
 **Start here:** [Quick setup guide](SETUP.md) · [Daikin model profiles](PROFILES.md)
 
+The [step-by-step setup guide](SETUP.md) covers downloading the private install ZIP, copying files, linking Tuya Local devices, every setup option, batch configuration, dashboard cards, resync and troubleshooting.
+
 **Quick setup:** Install the files once, then click the blue button. Choose the Tuya Local device by name, select a Daikin model profile, set the remote name and temperature limits, and save. Select several devices together; each AC gets an independent climate entity and state, with temperature and humidity from its own device.
 
 Create real Home Assistant climate entities from existing **Tuya Local IR remotes**, with room temperature, humidity, and a compact English remote card. Set up one AC or a batch of 14, 15, or more without writing a YAML script per AC.
