@@ -21,6 +21,11 @@ async def main():
             loader.async_setup(hass)
             assert await async_from_config_dict({},hass) is not None
             assert await async_setup_component(hass,'daikin_ir_manager',{})
+            asset=root/'www/home-assistant-ir-manager/remote-card.js'
+            assert asset.is_file()
+            resources=hass.data['lovelace'].resources
+            await resources.async_get_info()
+            assert any(r['url'].startswith('/local/home-assistant-ir-manager/remote-card.js?') for r in resources.async_items())
             registry=er.async_get(hass)
             remote=registry.async_get_or_create('remote','tuya_local','fake-remote-room1',suggested_object_id='ci_room1')
             hass.states.async_set(remote.entity_id,'on')
@@ -88,6 +93,14 @@ async def main():
             climates=[hass.states.get(e.entity_id) for e in registry.entities.values() if e.platform=='daikin_ir_manager']
             assert len(climates)==2 and any(s.attributes['ac_brand']=='LG' for s in climates)
             assert len(sent)==3,'Creating another AC must not transmit'
+            # Empty dashboards keep a persistent resource and UI asset even
+            # after the user removes every entry to try setup from scratch.
+            await hass.config_entries.async_remove(result['result'].entry_id)
+            await hass.config_entries.async_remove(flow['result'].entry_id)
+            await hass.async_block_till_done()
+            assert not hass.config_entries.async_entries('daikin_ir_manager')
+            assert asset.is_file()
+            assert len([r for r in resources.async_items() if r['url'].startswith('/local/home-assistant-ir-manager/')])==1
             print('PASS: real HA brand/model flow, AC naming/rename, direct control without status setup, reload continuity, two-brand isolation, native send routing, automatic dashboard response')
         finally:
             await hass.async_stop()
