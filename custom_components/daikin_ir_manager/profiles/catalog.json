@@ -1,0 +1,1216 @@
+{
+  "upstream_commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "profiles": [
+    {
+      "id": "1100",
+      "models": [
+        "FTXS25CVMB",
+        "FTXS35CVMB",
+        "FTXS60BVMB",
+        "FVXS25BVMB"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1100.json",
+      "source_sha256": "10559ea8db43e8f38c473e24d55193d0fe03a64af99243fcce2b3da647d0c2fd",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1,
+      "modes": [
+        "heat",
+        "cool",
+        "heat_cool",
+        "dry"
+      ],
+      "fans_by_mode": {
+        "heat": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "quiet"
+        ],
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "quiet"
+        ],
+        "heat_cool": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "quiet"
+        ],
+        "dry": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "quiet"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1101",
+      "models": [
+        "FTXS20LVMA",
+        "FTXS25LVMA",
+        "FTXS35LVMA",
+        "FTXS46LVMA",
+        "FTXS50LVMA",
+        "FTXS60LVMA",
+        "FTXS71LVMA",
+        "FTXS85LVMA",
+        "FTXS95LVMA",
+        "FVXS50FV1B",
+        "FTXL35J2V1B",
+        "FTXM25UVMA",
+        "FTXM35UVMA",
+        "FTXD25DVMA",
+        "FTXS35G2V1B",
+        "FTXM71UVMA",
+        "FTM09PV2S",
+        "FTXM35QVMA"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1101.json",
+      "source_sha256": "3d7e3fdc0c79fd0ef063afe451795bf2a3de0c6499f770b092f02a74df2c8e30",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "heat_cool",
+        "dry",
+        "cool",
+        "fan_only",
+        "heat"
+      ],
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "1102",
+      "models": [
+        "FTV20AXV14"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1102.json",
+      "source_sha256": "afff0316e3f88af76e2a73681733f73ccf9cc5d8be4472e5b73b5f14ff8a2276",
+      "status": "offline_validated",
+      "power": "toggle",
+      "min_temperature": 16.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "cool",
+        "dry",
+        "fan_only"
+      ],
+      "notes": "Sleep/swing normalized off. Physical validation pending; original source Cool/24/Auto previously worked.",
+      "fans_by_mode": {
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "quiet",
+          "turbo"
+        ],
+        "dry": [
+          "auto"
+        ],
+        "fan_only": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1103",
+      "models": [
+        "Unknown"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1103.json",
+      "source_sha256": "bcd25cd56cde622441879792dd390d4333383e261046c119e5f613e473caadd0",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16.0,
+      "max_temperature": 31.0,
+      "step": 1.0,
+      "modes": [
+        "cool"
+      ],
+      "fans_by_mode": {
+        "cool": [
+          "high",
+          "highest",
+          "low",
+          "mid"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1104",
+      "models": [
+        "TF25DVM"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1104.json",
+      "source_sha256": "60797d613d57011ee7475657a2daa5f7bf0d512570e23081ba1b0d73da0fed2d",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 32.0,
+      "step": 1,
+      "modes": [
+        "cool",
+        "dry",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "cool": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "nature"
+        ],
+        "dry": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "nature"
+        ],
+        "fan_only": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "nature"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1105",
+      "models": [
+        "FTX12NMVJU"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1105.json",
+      "source_sha256": "b69aaa1ab8e734685f02c1f8820d73aafd4c7e46f32f855709e30e7e2d5dc7e2",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 64,
+      "max_temperature": 86,
+      "step": 1,
+      "modes": [
+        "heat_cool",
+        "dry",
+        "cool",
+        "fan_only",
+        "heat"
+      ],
+      "enabled": false,
+      "reason": "Source appears to use Fahrenheit; Celsius mapping requires verification"
+    },
+    {
+      "id": "1106",
+      "models": [
+        "ATX20KV1B",
+        "ATX25KV1B",
+        "ATX35KV1B"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1106.json",
+      "source_sha256": "b9d8ad3dc85f52ec3429a9ceb7572e5c243700f9a4c97ef57ccab8a4cbfd4653",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "heat_cool",
+        "dry",
+        "cool",
+        "fan_only",
+        "heat"
+      ],
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "1107",
+      "models": [
+        "FTX25JAV1NB"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1107.json",
+      "source_sha256": "daebb490efb77d522aa87deb378ce34525fbbf5c2f80001f6c513c001a406a8a",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "heat_cool",
+        "dry",
+        "cool",
+        "heat"
+      ],
+      "fans_by_mode": {
+        "heat_cool": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh"
+        ],
+        "dry": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh"
+        ],
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh"
+        ],
+        "heat": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1108",
+      "models": [
+        "FTXG25EV1BS",
+        "FTXG35EV1BS",
+        "FTXG35EV1BW",
+        "FTXV25WVMA"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1108.json",
+      "source_sha256": "6db0ea7c156cba1ca1e4c6bf9ccf3e2b9128cccdf58499322c0bdfd87e78e568",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 32.0,
+      "step": 1,
+      "modes": [
+        "auto",
+        "dry",
+        "cool",
+        "heat",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "auto": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "dry": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "cool": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "heat": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "fan_only": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1109",
+      "models": [
+        "BRC4C158"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1109.json",
+      "source_sha256": "9265feaf15cd34ed76e9ace1c53ea95031eec53b293b935c4c8c5ab2aafcee4b",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16,
+      "max_temperature": 32,
+      "step": 1,
+      "modes": [
+        "fan_only",
+        "dry",
+        "cool",
+        "heat"
+      ],
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "1110",
+      "models": [
+        "FTC15NV14",
+        "FTC20NV14",
+        "FTC25NV14",
+        "FTC35NV14"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1110.json",
+      "source_sha256": "375b073e15abbb720de2add4628e0bd9b08f67e0496f408b30f460e955915ad5",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 32.0,
+      "step": 1.0,
+      "modes": [
+        "cool",
+        "dry",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "mid"
+        ],
+        "dry": [
+          "auto",
+          "high",
+          "low",
+          "mid"
+        ],
+        "fan_only": [
+          "auto",
+          "high",
+          "low",
+          "mid"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1111",
+      "models": [
+        "FTE09NV25"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1111.json",
+      "source_sha256": "056168352d6a5e1011508e84e295d5d9346f2fb0e6715b32b7877b6aa1e3ae4f",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 20.0,
+      "max_temperature": 30.0,
+      "step": 1,
+      "modes": [
+        "cool"
+      ],
+      "fans_by_mode": {
+        "cool": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1112",
+      "models": [
+        "ATKC09TV2S",
+        "FTKQ12TV2S"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1112.json",
+      "source_sha256": "729d8f072d47023eceea8df698a712c3ed5ae1d8225d6905a5fabc11d82e7332",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 32.0,
+      "step": 1,
+      "modes": [
+        "dry",
+        "cool",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "dry": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "cool": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "fan_only": [
+          "auto",
+          "breeze",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1113",
+      "models": [
+        "FTXV35AV1B"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1113.json",
+      "source_sha256": "b0cd0e790af124dc17bc2d59712c816b7c79270b1cc4540d1bcb053597179996",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "heat",
+        "cool",
+        "dry",
+        "fan_only"
+      ],
+      "swing_variant": "stop",
+      "fans_by_mode": {
+        "heat": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "turbo"
+        ],
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "turbo"
+        ],
+        "dry": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "turbo"
+        ],
+        "fan_only": [
+          "auto",
+          "high",
+          "low",
+          "mid",
+          "turbo"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1114",
+      "models": [
+        "FTXM35UVMZ"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1114.json",
+      "source_sha256": "c37cc9423d94fb1e0d6b8f4bacbabaff1183a8f8ade52b8d3644c7e7f7845cab",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 29.0,
+      "step": 1.0,
+      "modes": [
+        "heat_cool",
+        "dry",
+        "cool",
+        "fan_only",
+        "heat"
+      ],
+      "fans_by_mode": {
+        "heat_cool": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh",
+          "night",
+          "powerful"
+        ],
+        "dry": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh",
+          "night",
+          "powerful"
+        ],
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh",
+          "night",
+          "powerful"
+        ],
+        "fan_only": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh",
+          "night",
+          "powerful"
+        ],
+        "heat": [
+          "auto",
+          "high",
+          "low",
+          "lowMedium",
+          "medium",
+          "mediumHigh",
+          "night",
+          "powerful"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1115",
+      "models": [
+        "ftxb-c"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1115.json",
+      "source_sha256": "430edcb755d1cb2d76fed5780944afb633f62dedd4f7021281776b1ab3e60a10",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 32.0,
+      "step": 1,
+      "modes": [
+        "auto",
+        "dry",
+        "cool",
+        "heat",
+        "fan_only"
+      ],
+      "swing_variant": "stop_swing",
+      "fans_by_mode": {
+        "auto": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful",
+          "quiet"
+        ],
+        "dry": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful",
+          "quiet"
+        ],
+        "cool": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful",
+          "quiet"
+        ],
+        "heat": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful",
+          "quiet"
+        ],
+        "fan_only": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful",
+          "quiet"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1116",
+      "models": [
+        "FCQ100KAVEA"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1116.json",
+      "source_sha256": "825965f91c811316c1f864d417129b08daab5b893c98f4323868911b20ce8242",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16.0,
+      "max_temperature": 32.0,
+      "step": 1,
+      "modes": [
+        "cool",
+        "fan_only"
+      ],
+      "swing_variant": "off",
+      "fans_by_mode": {
+        "cool": [
+          "level1",
+          "level2",
+          "level3"
+        ],
+        "fan_only": [
+          "level1",
+          "level2",
+          "level3"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1117",
+      "models": [
+        "DTXF35TVMA",
+        "FTX18UVJU",
+        "FTX24UVJU"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1117.json",
+      "source_sha256": "94243ad4b424053c3a240b3d0a525fd3e08f33855c5087122d2061e13a6b5b57",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "heat",
+        "cool",
+        "auto",
+        "fan_only",
+        "dry"
+      ],
+      "fans_by_mode": {
+        "heat": [
+          "auto",
+          "econo",
+          "high",
+          "highest",
+          "low",
+          "lowest",
+          "mid"
+        ],
+        "cool": [
+          "auto",
+          "econo",
+          "high",
+          "highest",
+          "low",
+          "lowest",
+          "mid"
+        ],
+        "auto": [
+          "auto",
+          "econo",
+          "high",
+          "highest",
+          "lowest",
+          "mid"
+        ],
+        "fan_only": [
+          "auto",
+          "econo",
+          "high",
+          "highest",
+          "low",
+          "lowest",
+          "mid"
+        ],
+        "dry": [
+          "auto",
+          "econo",
+          "high",
+          "highest",
+          "low",
+          "lowest",
+          "mid"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "1118",
+      "models": [
+        "ARC452A21",
+        "FTXS09LVJU",
+        "FTXS12LVJU",
+        "FTXS15LVJU",
+        "FTXS18LVJU",
+        "FTXS24LVJU"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1118.json",
+      "source_sha256": "c167546586fbf8e799621c6dbbc4c138ca70051a80886db43401c1be28f00f9f",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 20.0,
+      "max_temperature": 26.0,
+      "step": 1.0,
+      "modes": [
+        "cool",
+        "heat"
+      ],
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "1119",
+      "models": [
+        "FTXS60FVMA"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/1119.json",
+      "source_sha256": "b04cae8683950642de51f41db9df81fdeceb19b67121238bdcdc63bcbc7491e3",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 24.0,
+      "step": 1.0,
+      "modes": [
+        "cool",
+        "fan_only",
+        "heat"
+      ],
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "4100",
+      "models": [
+        "FTXS25CVMB",
+        "FTXS35CVMB",
+        "FTXS60BVMB",
+        "FVXS25BVMB"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/4100.json",
+      "source_sha256": "6503fda64582408c9bcaeedf20fda78487f369e861b5755655fa1bea3697aae1",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1.0,
+      "modes": [
+        "heat",
+        "cool",
+        "heat_cool"
+      ],
+      "enabled": false,
+      "reason": "Not a Broadlink Base64 profile"
+    },
+    {
+      "id": "5120",
+      "models": [
+        "ARC433B51"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5120.json",
+      "source_sha256": "39645b983f3f14dac95d157c1b09e4b26b063a4fd0206967b0a9a1501dd1923c",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 30.0,
+      "step": 1,
+      "modes": [
+        "auto",
+        "cool",
+        "heat",
+        "dry",
+        "fan_only"
+      ],
+      "swing_variant": "off",
+      "fans_by_mode": {
+        "auto": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle",
+          "quiet",
+          "top"
+        ],
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle",
+          "quiet",
+          "top"
+        ],
+        "heat": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle",
+          "quiet",
+          "top"
+        ],
+        "dry": [
+          "auto"
+        ],
+        "fan_only": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle",
+          "quiet",
+          "top"
+        ]
+      },
+      "fixed_temperatures": {
+        "dry/auto": 10.0,
+        "fan_only/auto": 10.0,
+        "fan_only/high": 10.0,
+        "fan_only/low": 10.0,
+        "fan_only/medium": 10.0,
+        "fan_only/middle": 10.0,
+        "fan_only/quiet": 10.0,
+        "fan_only/top": 10.0
+      },
+      "enabled": true
+    },
+    {
+      "id": "5121",
+      "models": [
+        "FTKQ25SAVMV"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5121.json",
+      "source_sha256": "5a78e5502d14ea6f6e6f1f2f683611808c3fac8e6034038501a6cb4aef2ebb07",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18.0,
+      "max_temperature": 32.0,
+      "step": 1,
+      "modes": [
+        "dry",
+        "cool",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "dry": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "cool": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ],
+        "fan_only": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "level4",
+          "level5",
+          "powerful"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "5122",
+      "models": [
+        "FWT02GATNMV1",
+        "FWT03GATNMV1",
+        "FWT04GATNMV1",
+        "FWT05GATNMV1",
+        "FWT06GATNMV1"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5122.json",
+      "source_sha256": "5e659aa2035a70ba885d16b054c0337f24b3435a97f96f0921a5498233da2b4a",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16.0,
+      "max_temperature": 30.0,
+      "step": 1,
+      "modes": [
+        "dry",
+        "cool",
+        "heat",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "dry": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful"
+        ],
+        "cool": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful"
+        ],
+        "heat": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful"
+        ],
+        "fan_only": [
+          "auto",
+          "level1",
+          "level2",
+          "level3",
+          "powerful"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "5123",
+      "models": [
+        "ATXB25C2V1B",
+        "ATXB35C2V1B",
+        "ARC470A1"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5123.json",
+      "source_sha256": "523d6a3e62a332267ec06325be930b127666feaadc2de3b281a8f3e1c0610afb",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 18,
+      "max_temperature": 32,
+      "step": 1,
+      "modes": [
+        "auto",
+        "dry",
+        "cool",
+        "heat",
+        "fan_only"
+      ],
+      "swing_variant": "off",
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "5124",
+      "models": [
+        "ATKC18TV2S"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5124.json",
+      "source_sha256": "460eb28074696fa750cb886fa7378819f1cf70a20997c802f1a557af738deb24",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16,
+      "max_temperature": 32,
+      "step": 0.5,
+      "modes": [
+        "cool",
+        "dry",
+        "fan_only"
+      ],
+      "swing_variant": "off",
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "5125",
+      "models": [
+        "ARC478A51"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5125.json",
+      "source_sha256": "a69dd976bd15f703b6ac501545f1433c0d177887bd02dc354d2b7225072b6e9d",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 20,
+      "max_temperature": 28,
+      "step": 1,
+      "modes": [
+        "cool",
+        "heat",
+        "dry",
+        "fan_only"
+      ],
+      "enabled": false,
+      "reason": "Duration cannot be encoded as Tuya uint16"
+    },
+    {
+      "id": "5126",
+      "models": [
+        "FTXF20D5V1B",
+        "FTXF25D5V1B",
+        "FTXF35D5V1B",
+        "FTXF42D5V1B"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5126.json",
+      "source_sha256": "c3cad111c1c3c5e9c78630d7c4ea84a7b12916aaf49183a0da8a73e140310830",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 15.0,
+      "max_temperature": 27.0,
+      "step": 1,
+      "modes": [
+        "heat",
+        "cool",
+        "auto",
+        "fan_only"
+      ],
+      "fans_by_mode": {
+        "heat": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle"
+        ],
+        "cool": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle"
+        ],
+        "auto": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle"
+        ],
+        "fan_only": [
+          "auto",
+          "high",
+          "low",
+          "medium",
+          "middle"
+        ]
+      },
+      "fixed_temperatures": {},
+      "enabled": true
+    },
+    {
+      "id": "5127",
+      "models": [
+        "ATXB50CV1B",
+        "GS02 (Remote)"
+      ],
+      "source_url": "https://raw.githubusercontent.com/smartHomeHub/SmartIR/3dca407e3c475b57c02c08b97ae521a4ef0bbf43/codes/climate/5127.json",
+      "source_sha256": "d4ce2242165a91239945cf146a2e1c7fca8ac6a7f9429764d47768d18f6388e8",
+      "status": "experimental",
+      "power": "explicit",
+      "min_temperature": 16,
+      "max_temperature": 30,
+      "step": 1,
+      "modes": [
+        "cool",
+        "heat",
+        "dry",
+        "fan_only",
+        "auto"
+      ],
+      "enabled": false,
+      "reason": "No unambiguous swing-off variant"
+    }
+  ]
+}
