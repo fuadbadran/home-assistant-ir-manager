@@ -26,7 +26,7 @@ readme=f'''# Home Assistant IR Manager by Fuad Badran
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
-The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. Fan speed opens a visual picker with speed bars, quiet/auto symbols and a selected-speed checkmark. AC configuration stays in Devices & services.
+The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. Fan speed opens a visual picker with compact fan icons and an Auto fan symbol and a selected-speed checkmark. AC configuration stays in Devices & services.
 
 Large **− / +** buttons adjust the target temperature. Room temperature and humidity use larger, separate readings. Fan speeds have friendly names such as Auto, Low, Medium and High while keeping the original IR command keys unchanged.
 
