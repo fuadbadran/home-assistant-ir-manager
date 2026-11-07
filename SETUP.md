@@ -12,7 +12,7 @@
 ## 2. Download and install
 
 1. Sign into the GitHub account that owns this private repository.
-2. Open [Releases](https://github.com/fuadbadran/home-assistant-ir-manager/releases/tag/v0.2.0), expand **Assets**, and download **home-assistant-ir-manager-0.2.0.zip**. Choose the install ZIP rather than an automatic Source code archive.
+2. Open [Releases](https://github.com/fuadbadran/home-assistant-ir-manager/releases/tag/v0.2.1), expand **Assets**, and download **home-assistant-ir-manager-0.2.1.zip**. Choose the install ZIP rather than an automatic Source code archive.
 3. Extract it on your computer. Using your normal Home Assistant file-access method, copy `custom_components/daikin_ir_manager` into `/config/custom_components/`.
 4. Confirm this exact file exists: `/config/custom_components/daikin_ir_manager/manifest.json`. Avoid an extra nested ZIP folder.
 5. Restart Home Assistant once and refresh the browser.
@@ -57,33 +57,17 @@ For a separate new dashboard, you can also run `daikin_ir_manager.dashboard` fro
 
 For a single AC card, use `type: custom:daikin-ir-remote` with `entity: climate.your_ac`. Find the actual entity ID in **Settings → Devices & services → Entities**. Changing an AC's display name later preserves its existing entity ID so automations keep working.
 
-## 5. Start using the remote
+## 5. Use the remote immediately
 
-The main remote contains ON/OFF, target temperature, operating modes and fan speed, plus actual room temperature/humidity when available. Modes and fan speeds depend on the selected model.
+After saving the setup, use ON/OFF, Cooler/Warmer, mode or fan speed. No synchronization, status form or test is required. The same applies after a Home Assistant restart or integration reload. The app restores its last assumed settings and accepts the next command directly.
 
-If it says **Open Settings once**, open **Settings → Match the AC's current status**:
+A temperature/fan request sends the selected operating settings immediately. Room temperature and humidity are actual linked sensor readings; AC power/mode are assumed because IR has no acknowledgement. Toggle-power profiles can invert the physical state when it differs from the assumed state; an absolute ON/OFF override cannot be guaranteed for those profiles.
 
-1. Look at the actual AC or use its original remote to establish a known state.
-2. Choose **AC is ON** or **AC is OFF**.
-3. Enter operating mode, set temperature and fan speed. If OFF, use the last-used settings.
-4. Press **Save current AC status**. This updates the app without sending a command.
-5. Close Settings and use the normal remote controls.
+## 6. Change an AC's settings
 
-Why this is needed: IR commands travel from the hub to the AC, but the AC does not send its power status back. A temperature sensor reports room conditions, not whether the AC is on. Repeat this step after a restart, model change or use of another remote if state no longer matches.
+The remote has one **Settings** link. It opens **Settings → Devices & services → Home Assistant IR Manager by Fuad Badran**. Choose the entry's **Configure** button to change AC name, brand/model, target limits or sensors. There are no status, synchronization or test controls on the remote or in the required setup flow.
 
-## 6. Change a name, brand, model or sensors
-
-Open the remote's **Settings → Edit AC name, model or sensors**, or **Settings → Devices & services → Home Assistant IR Manager by Fuad Badran → Configure**. Select the AC, choose brand/model, then edit **AC name**, limits and sensors. Save. Its entry and remote use the new name; existing entity IDs remain stable.
-
-## 7. Test an unfamiliar model
-
-1. Choose the candidate brand/model through **Configure**.
-2. Turn the AC on with its original remote.
-3. Open the card's **Settings → Test this AC model** and read the explanation.
-4. Choose **Send test command** and confirm the AC is already on. This sends one command and may change settings.
-5. Observe whether the AC responds, then use **Match the AC's current status** above.
-
-If it does not respond, choose another appropriate model and test deliberately. The app cannot automatically confirm which IR code worked. It does not cycle through models or invent missing codes.
+Changing the display name keeps the existing entity ID stable. Adding a new AC creates its entity and automatically adds it to the manager dashboard. Configuration changes do not send IR commands; use the normal remote controls to check the selected model on the physical AC.
 
 ## Troubleshooting
 
@@ -95,7 +79,7 @@ If it does not respond, choose another appropriate model and test deliberately. 
 | A new AC does not appear | Use the automatic manager card above; a single-AC card shows only its specified entity. |
 | Temperature/humidity is missing | Check the linked sensor exists and has a numeric reading. Configure one AC to select sensors manually. Missing/ambiguous readings are not guessed. |
 | Limits are rejected | Use the profile's offered range and step, with minimum at or below maximum. |
-| Controls are disabled | If offline, check hub power/Wi-Fi and local connectivity. If status is unknown, open Settings and save the actual AC status. |
+| Controls are disabled | Check hub power/Wi-Fi and local connectivity. No manual status setup is required. |
 | Card is missing | Refresh the browser after installation and confirm the card type. |
 | AC does not respond | Check transmitter placement and exact model compatibility. IR reception cannot be confirmed by software alone. |
 

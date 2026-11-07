@@ -6,11 +6,11 @@
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Download install ZIP · v0.2.0**](https://github.com/fuadbadran/home-assistant-ir-manager/releases/download/v0.2.0/home-assistant-ir-manager-0.2.0.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Download install ZIP · v0.2.1**](https://github.com/fuadbadran/home-assistant-ir-manager/releases/download/v0.2.1/home-assistant-ir-manager-0.2.1.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
-The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. Model testing and current-status setup are tucked inside **Settings**, with plain explanations.
+The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. **Settings** is a single link to the integration page for editing the AC name, brand, model, limits and sensors.
 
 ## Install once
 
@@ -47,17 +47,19 @@ O General is offered separately as **experimental Fujitsu-family candidates**. T
 
 This is broad model-file coverage, **not a guarantee for every AC sold in the UAE**. All converted profiles require physical testing on the intended AC. No missing IR code or unsupported brand mapping is invented.
 
-## What Settings means
+## Direct control
 
-- **Match the AC's current status:** tell the app whether the AC is actually on or off and its last settings. This sends no IR command. It is needed after restart, model changes or use of another remote because IR does not report the AC's power state.
-- **Test this AC model:** deliberately send one settings command after turning the AC on with its original remote. Observe the result, then update current status.
-- **Edit AC name, model or sensors:** opens the integration. Choose **Configure**, select the AC and change its setup.
+Choose a brand/model, name the AC and save. Controls are available immediately, including after restart or integration reload. There is no status-confirmation form, synchronization step or model-test button. **Settings** opens the integration page only; use **Configure** there to edit the AC setup.
 
-Room temperature/humidity come from linked sensors; target temperature is never used as ambient temperature. Missing values display `—`. Each AC has independent state and a command queue. Setup and naming changes send no IR. Unknown power and failed sends require status confirmation; the integration never blindly retries a power toggle.
+Commands are optimistic. IR does not report the actual AC power state. The last assumed settings are restored after restart, but never presented as measured feedback. A temperature or fan request sends the selected operating settings immediately, even if the previous assumed state was OFF. Repeating a request resends its settings. Failures are reported without automatic retries; the next manual request is allowed.
+
+For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. For toggle-power profiles such as Daikin 1102, a power transition or uncertain first command uses one power toggle. Repeated settings use a non-toggle frame. If the physical AC differs from the assumed state, power may invert instead of enforcing an absolute ON/OFF state. This is a protocol limitation; no software-only override can create a missing discrete power command.
+
+Room temperature/humidity come from linked sensors; target temperature is never used as ambient temperature. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR. Only user control commands transmit IR.
 
 ## Validation and limits
 
-Offline tests decode every offered payload, validate the complete exposed command matrix, check DAIKIN64 checksums and test concurrent commands, failures and independent rooms. The CI smoke test runs actual Home Assistant 2026.11.0 with simulated remotes: brand/model setup, naming/rename, stable entity IDs, two-brand isolation, current-status setup, OFF setpoint edits, send routing and manager dashboard generation. See **Actions** for the result of the current commit.
+Offline tests decode every offered payload, validate the complete exposed command matrix, check DAIKIN64 checksums and test concurrent commands, failures and independent rooms. The CI smoke test runs actual Home Assistant 2026.11.0 with simulated remotes: brand/model setup, naming/rename, stable entity IDs, two-brand isolation, immediate control without state setup, reload continuity, send routing and manager dashboard generation. See **Actions** for the result of the current commit.
 
 These tests do not confirm hardware reception. Only the original Daikin source Cool/24/Auto signal was physically confirmed in the earlier setup. Swing, sleep and timer controls are not offered. Some source dry/fan-only modes have fixed temperatures; see profile metadata. One IR hub should control one physical AC, and placement must avoid reaching another unit.
 
