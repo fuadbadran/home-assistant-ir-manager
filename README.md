@@ -12,6 +12,8 @@ Add existing Tuya Local IR devices to Home Assistant as independent AC controls.
 
 The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. **Settings** is a single link to the integration page for editing the AC name, brand, model, limits and sensors.
 
+Large **− / +** buttons adjust the target temperature. Room temperature and humidity use larger, separate readings. Fan speeds have friendly names such as Auto, Low, Medium and High while keeping the original IR command keys unchanged.
+
 In standard dashboard storage mode, the UI resource is registered persistently. Removing all AC entries no longer leaves an empty manager dashboard with a missing-card error after restart.
 
 ## Install once
