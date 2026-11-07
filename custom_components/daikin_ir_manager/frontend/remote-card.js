@@ -12,7 +12,7 @@ class DaikinIRRemote extends HTMLElement {
       .row{display:flex;gap:10px;margin-top:12px}.row>*{flex:1;min-width:0}button{cursor:pointer;border:2px solid transparent;border-radius:18px;min-height:66px;background:#f0f4f8;color:#183b54;font-weight:600;font-size:14px}button.active{border-color:#2085b5;background:#e4f4fd}button:disabled{opacity:.45;cursor:default}button:hover:enabled{filter:brightness(.96)}
       #modes{flex-wrap:wrap}#modes button{flex:1 0 25%;font-size:12px}.room{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:14px 0}.note{text-align:center;font-size:11px;color:#74879a;margin:15px 0 0}#error{font-size:12px;color:#b42318;white-space:pre-wrap}#fan{width:100%;margin-top:12px;min-height:78px}.small{min-height:34px;font-size:11px}
       form{border-top:1px solid #dbe5ed;margin-top:16px;padding-top:12px}label{display:block;font-size:12px;margin:10px 0}select,input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #c7d5e1;border-radius:8px;background:white;color:#183b54}.hidden{display:none}
-      details{margin-top:18px;border-top:1px solid #dbe5ed;padding-top:12px}summary{cursor:pointer;font-size:13px;font-weight:600;padding:8px}details p{font-size:12px;line-height:1.5}#settingsInfo{overflow-wrap:anywhere;color:#60768a}a{color:#176c96}form button,#test{width:100%;min-height:42px;font-size:12px}
+      .settingsButton{display:block;margin-top:18px;padding:12px;border-top:1px solid #dbe5ed;text-align:center;font-size:13px;font-weight:600;color:#176c96;text-decoration:none;border-radius:8px}.settingsButton:hover{background:#f0f4f8}
     </style><div class="remote"><header><h3 id="name"></h3><span id="status"></span></header>
       <div class="display"><div id="target"></div><span class="caption" id="unit"></span></div>
       <div class="room"><span id="temperature"></span><span id="humidity"></span></div>
@@ -20,21 +20,11 @@ class DaikinIRRemote extends HTMLElement {
       <div class="row"><button id="on">ON</button><button id="off">OFF</button></div>
       <div class="row" id="modes"></div><button id="fan"></button>
       <p class="note" id="note"></p><div id="error" role="alert"></div>
-      <details id="settings"><summary>Settings</summary>
-        <p id="settingsInfo"></p><a href="/config/integrations/integration/daikin_ir_manager">Edit AC name, model or sensors</a>
-        <form id="syncform"><strong>Match the AC's current status</strong><p>The remote cannot read the AC's power status. Check the AC and enter its current settings below. This only updates the app; it does not send a command.</p>
-        <label>Is the AC on or off?<select id="observedPower"><option value="off">AC is OFF</option><option value="on">AC is ON</option></select></label>
-        <label>Operating mode (last used if OFF)<select id="observedMode"></select></label><label>Set temperature (last used if OFF)<input id="observedTemp" type="number" required></label>
-        <label>Fan speed (last used if OFF)<select id="observedFan"></select></label><button id="sync" type="submit">Save current AC status</button><p id="savedStatus" role="status"></p></form>
-        <details><summary>Test this AC model</summary><p>Use this only to check whether the selected model works. Turn the AC on with its original remote first. This sends one command and may change its settings. Check the result, then update the current AC status above.</p><button id="test">Send test command</button></details>
-      </details></div>`;
+      <a class="settingsButton" href="/config/integrations/integration/daikin_ir_manager">Settings</a></div>`;
     const el=id=>this.shadowRoot.getElementById(id);
     el('cooler').onclick=()=>this.adjust(-1);el('warmer').onclick=()=>this.adjust(1);
     el('on').onclick=()=>this.call('climate','turn_on');el('off').onclick=()=>this.call('climate','turn_off');
     el('fan').onclick=()=>{const f=this.state.attributes.fan_modes||[];return this.call('climate','set_fan_mode',{fan_mode:f[(f.indexOf(this.state.attributes.fan_mode)+1)%f.length]});};
-    el('observedMode').onchange=()=>this.fillFans();
-    el('syncform').onsubmit=async event=>{event.preventDefault();const value=Number(el('observedTemp').value);const unit=this.state.attributes.temperature_unit||'°C';el('savedStatus').textContent='';const saved=await this.call('daikin_ir_manager','resync',{power:el('observedPower').value==='on',mode:el('observedMode').value,temperature:unit==='°F'?(value-32)*5/9:value,fan:el('observedFan').value});if(saved)el('savedStatus').textContent='Status saved. You can use the remote now.';};
-    el('test').onclick=()=>{if(window.confirm('Is this AC already ON? Send one test command? This may change its settings. Check the result, then save the current AC status in Settings.'))this.call('daikin_ir_manager','test_profile',{confirm_ac_already_on:true});};
     if(this._hass)this.update();
   }
   set hass(hass){this._hass=hass;if(this.config)this.update();}
@@ -44,26 +34,18 @@ class DaikinIRRemote extends HTMLElement {
     const el=id=>this.shadowRoot.getElementById(id);this.state=this._hass.states[this.config.entity];
     if(!this.state){el('name').textContent='Climate entity not found';this.shadowRoot.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
     const s=this.state,a=s.attributes,unit=a.temperature_unit||'°C';
-    const ready=a.power_state_known===true&&!['unknown','unavailable'].includes(s.state);
-    el('name').textContent=this.config.name||a.friendly_name||'DAIKIN';el('status').textContent=s.state.toUpperCase();
+    const ready=s.state!=='unavailable';
+    el('name').textContent=this.config.name||a.friendly_name||'AC';el('status').textContent=s.state==='unknown'?'READY':s.state.toUpperCase();
     el('target').textContent=Number.isFinite(a.temperature)?`${a.temperature}°`:'—';el('unit').textContent=`Target temperature · ${unit}`;
     el('temperature').textContent=`Room temperature  ${Number.isFinite(a.current_temperature)?a.current_temperature+' '+unit:'—'}`;
     el('humidity').textContent=`Humidity  ${Number.isFinite(a.current_humidity)?a.current_humidity+'%':'—'}`;
     const offline=s.state==='unavailable';
-    el('note').textContent=offline?'IR device offline. Check its power and Wi-Fi.':ready?'IR control · update status in Settings after using another remote':'Open Settings once to confirm whether the AC is on or off.';
-    const remote=this._hass.states[a.remote_entity];
-    el('settingsInfo').textContent=`IR device: ${remote?.attributes.friendly_name||a.remote_entity||'Not linked'} · Brand: ${a.ac_brand||'Daikin'} · AC model: ${(a.profile_models||[]).join(', ')} · File ${a.profile}`;
+    el('note').textContent=offline?'IR device offline. Check its power and Wi-Fi.':a.power_command_type==='toggle'?'Assumed state · Toggle-power model':'Assumed IR state · Direct control';
     for(const id of ['cooler','warmer','on','off','fan'])el(id).disabled=!ready||this.busy;
-    el('test').disabled=offline||this.busy;el('sync').disabled=offline||this.busy;
-    el('on').classList.toggle('active',ready&&s.state!=='off');el('off').classList.toggle('active',ready&&s.state==='off');
+    el('on').classList.toggle('active',ready&&!['off','unknown'].includes(s.state));el('off').classList.toggle('active',ready&&s.state==='off');
     el('fan').textContent=`Fan · ${(a.fan_mode||'—').toUpperCase()}  ↻`;
     el('modes').replaceChildren();for(const mode of (a.hvac_modes||[]).filter(m=>m!=='off')){const b=document.createElement('button');b.textContent=mode==='fan_only'?'FAN':mode.replaceAll('_',' ').toUpperCase();b.disabled=!ready||this.busy;b.classList.toggle('active',s.state===mode);b.onclick=()=>this.call('climate','set_hvac_mode',{hvac_mode:mode});el('modes').appendChild(b);}
-    const observedSignature=JSON.stringify([a.profile,a.hvac_modes,a.profile_fans_by_mode]);
-    if(this.observedSignature!==observedSignature){this.observedSignature=observedSignature;el('observedMode').replaceChildren();for(const mode of (a.hvac_modes||[]).filter(m=>m!=='off')){const option=document.createElement('option');option.value=mode;option.textContent=mode==='fan_only'?'Fan only':mode.replaceAll('_',' ');el('observedMode').appendChild(option);}el('observedMode').value=a.last_operating_mode;this.fillFans();}
-    if(!el('settings').open){el('observedTemp').value=a.temperature;if(ready)el('observedPower').value=s.state==='off'?'off':'on';}
-    el('observedTemp').min=a.min_temp;el('observedTemp').max=a.max_temp;el('observedTemp').step=a.target_temp_step||1;
   }
-  fillFans(){const el=id=>this.shadowRoot.getElementById(id);const mode=el('observedMode').value;const fans=this.state.attributes.profile_fans_by_mode?.[mode]||this.state.attributes.fan_modes||[];el('observedFan').replaceChildren();for(const fan of fans){const o=document.createElement('option');o.value=fan;o.textContent=fan;el('observedFan').appendChild(o);}const current=this.state.attributes.fan_mode;if(fans.includes(current))el('observedFan').value=current;}
   adjust(direction){const a=this.state.attributes;const target=Math.max(a.min_temp,Math.min(a.max_temp,a.temperature+direction*(a.target_temp_step||1)));return this.call('climate','set_temperature',{temperature:target});}
   async call(domain,service,data={}){if(this.busy)return false;this.busy=true;this.update();const err=this.shadowRoot.getElementById('error');err.textContent='';try{await this._hass.callService(domain,service,{entity_id:this.config.entity,...data});return true;}catch(error){err.textContent=error.message||String(error);return false;}finally{this.busy=false;this.update();}}
 }
