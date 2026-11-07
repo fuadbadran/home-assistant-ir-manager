@@ -6,11 +6,13 @@
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Download install ZIP · v0.2.1**](https://github.com/fuadbadran/home-assistant-ir-manager/releases/download/v0.2.1/home-assistant-ir-manager-0.2.1.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Download install ZIP · v0.2.2**](https://github.com/fuadbadran/home-assistant-ir-manager/releases/download/v0.2.2/home-assistant-ir-manager-0.2.2.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
 The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. **Settings** is a single link to the integration page for editing the AC name, brand, model, limits and sensors.
+
+In standard dashboard storage mode, the UI resource is registered persistently. Removing all AC entries no longer leaves an empty manager dashboard with a missing-card error after restart.
 
 ## Install once
 
