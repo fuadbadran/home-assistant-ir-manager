@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check custom_components/daikin_ir_manager/frontend/remote-card.js
+      - run: node tests/fan_labels.mjs
   home-assistant-smoke:
     runs-on: ubuntu-latest
     steps:
