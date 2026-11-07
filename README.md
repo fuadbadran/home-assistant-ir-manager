@@ -2,18 +2,22 @@
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
+[**Download install ZIP · v0.1.0**](https://github.com/fuadbadran/daikin-ir-manager/releases/download/v0.1.0/daikin-ir-manager-0.1.0.zip)
+
 **Private repository · personal Home Assistant integration.** The blue button opens the setup wizard **after the component is installed**; it does not download private GitHub code into Home Assistant.
 
 **ابدأ هنا:** [شرح التثبيت بالعربي](SETUP-AR.md) · [ملفات موديلات دايكن](PROFILES.md)
 
+**الطريقة باختصار:** ثبّت الملفات مرة واحدة، ثم اضغط الزر الأزرق. اختر جهاز Tuya Local بالاسم، ملف موديل دايكن، اسم الريموت وحدود الحرارة، ثم احفظ. تقدر تختار عدة أجهزة معًا؛ كل مكيف يحصل على كيان `climate` وحالة مستقلة، مع حرارة ورطوبة من جهازه.
+
 Create real Home Assistant climate entities from existing **Tuya Local IR remotes**, with room temperature, humidity, and a compact English remote card. Set up one AC or a batch of 14, 15, or more without writing a YAML script per AC.
 
-**Version 0.1.0 is a preview.** Offline control/isolation tests pass; installation/config-flow and all converted profiles still need testing on an isolated Home Assistant instance and physical ACs. It has not been installed over the original working remotes.
+**Version 0.1.0 is a preview.** The 17 offline tests and an actual isolated Home Assistant 2026.11.0 smoke test pass: guided setup, climate creation, resync, no-send OFF setpoint changes, native Tuya send routing and dashboard generation. [Verified CI run](https://github.com/fuadbadran/daikin-ir-manager/actions/runs/42338367696). Physical compatibility of converted profiles remains to be tested on each AC. This component has not been installed over the original working remotes.
 
 ## Install once
 
 1. Add your IR devices to [Tuya Local](https://github.com/make-all/tuya-local). Verify that each has an available `remote` entity. Assign rooms there if you want room-based default names.
-2. While signed into this GitHub account, download the repository using **Code → Download ZIP**, or download an install ZIP from Releases when available. Private repositories are not supported by the normal HACS custom-repository installer; no HACS download button is advertised here.
+2. While signed into this GitHub account, download the repository using **Code → Download ZIP**, or download an install ZIP from Releases when available. [Private repositories are not supported by HACS](https://www.hacs.xyz/docs/faq/private_repositories/); no HACS download button is advertised here.
 3. Extract the ZIP and copy `custom_components/daikin_ir_manager` into `/config/custom_components/` (beside `configuration.yaml`). Restart Home Assistant once after installing the component.
 4. Click the blue **Add to Home Assistant** button above, or Settings → Devices & services → Add integration → **Daikin IR Manager**.
 
