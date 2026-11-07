@@ -1,5 +1,5 @@
 resync:
-  name: Resync observed AC state
+  name: Match current AC status
   description: Record actual observed power, last mode, target temperature in Celsius and fan. Sends no IR.
   target:
     entity:
@@ -34,7 +34,7 @@ forget:
       integration: daikin_ir_manager
       domain: climate
 test_profile:
-  name: Test selected Daikin profile
+  name: Test AC model
   description: Sends one settings signal. AC must already be on. Observe the result and resync afterwards.
   target:
     entity:
@@ -47,4 +47,4 @@ test_profile:
         boolean:
 dashboard:
   name: Generate remotes dashboard
-  description: Return a dashboard configuration containing every Daikin IR Manager climate. Does not modify existing dashboards.
+  description: Return a dashboard configuration containing every Home Assistant IR Manager by Fuad Badran climate. Does not modify existing dashboards.

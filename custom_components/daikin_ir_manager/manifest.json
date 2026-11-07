@@ -1,12 +1,12 @@
 {
   "domain": "daikin_ir_manager",
-  "name": "Daikin IR Manager",
-  "version": "0.1.0",
+  "name": "Home Assistant IR Manager by Fuad Badran",
+  "version": "0.2.0",
   "config_flow": true,
   "dependencies": ["frontend", "http", "remote"],
   "after_dependencies": ["tuya_local"],
-  "documentation": "https://github.com/fuadbadran/daikin-ir-manager",
-  "issue_tracker": "https://github.com/fuadbadran/daikin-ir-manager/issues",
+  "documentation": "https://github.com/fuadbadran/home-assistant-ir-manager",
+  "issue_tracker": "https://github.com/fuadbadran/home-assistant-ir-manager/issues",
   "codeowners": ["@fuadbadran"],
   "iot_class": "local_push",
   "requirements": []

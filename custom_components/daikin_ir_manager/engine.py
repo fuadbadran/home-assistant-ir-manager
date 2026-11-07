@@ -24,7 +24,9 @@ class Controller:
             raise ControlError('Limits must fit the selected profile')
         self.lock = asyncio.Lock()
         mode = 'cool' if 'cool' in self.meta['modes'] else self.meta['modes'][0]
-        self.state = Belief(mode=mode, temperature=max(self.minimum,min(self.maximum,24)),fan=self.fans(mode)[0])
+        step=float(self.meta['step'])
+        initial=self.minimum+round((max(self.minimum,min(self.maximum,24))-self.minimum)/step)*step
+        self.state = Belief(mode=mode, temperature=min(self.maximum,initial),fan=self.fans(mode)[0])
 
     def fans(self, mode=None):
         fans = self.meta['fans_by_mode'].get(mode or self.state.mode, [])
@@ -62,7 +64,7 @@ class Controller:
         async with self.lock:
             old = self.state
             if not old.known:
-                raise ControlError('Observe the AC and resync its power first')
+                raise ControlError('Open Settings and save whether the AC is currently on or off first')
             candidate = replace(old, **changes)
             if 'mode' in changes and candidate.fan not in self.fans(candidate.mode):
                 candidate.fan = self.fans(candidate.mode)[0]

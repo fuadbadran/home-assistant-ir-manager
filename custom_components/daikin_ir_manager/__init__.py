@@ -15,12 +15,10 @@ async def async_setup(hass, config):
     frontend.add_extra_js_url(hass,f'/daikin_ir_manager/remote-card.js?v={VERSION}')
 
     async def dashboard(call):
-        registry=er.async_get(hass)
-        entities=[e for e in registry.entities.values() if e.domain=='climate' and e.platform==DOMAIN and not e.disabled_by]
-        return {'dashboard':{'title':'Daikin Remotes','views':[{
-            'title':e.name or e.original_name or e.entity_id,'path':e.unique_id,
-            'type':'sections','max_columns':1,'sections':[{'type':'grid','cards':[{'type':'custom:daikin-ir-remote','entity':e.entity_id}]}]
-        } for e in entities]}}
+        return {'dashboard':{'title':'Home Assistant IR Manager by Fuad Badran','views':[{
+            'title':'Your ACs','path':'acs','type':'panel',
+            'cards':[{'type':'custom:daikin-ir-manager'}]
+        }]}}
     hass.services.async_register(DOMAIN,'dashboard',dashboard,schema=vol.Schema({}),supports_response=SupportsResponse.ONLY)
     return True
 

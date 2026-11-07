@@ -33,7 +33,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
 
 class DaikinClimate(ClimateEntity):
     _attr_should_poll=False
-    _attr_temperature_unit=UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit=UnitOfTemperature.CELSIUS
     _attr_assumed_state=True
     _attr_supported_features=(ClimateEntityFeature.TARGET_TEMPERATURE|ClimateEntityFeature.FAN_MODE|
         ClimateEntityFeature.TURN_ON|ClimateEntityFeature.TURN_OFF)
@@ -65,7 +65,7 @@ class DaikinClimate(ClimateEntity):
         return HVACMode(s.mode if s.power else 'off') if s.known else None
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         return self.controller.state.temperature
 
     def _sensor(self,kind):
@@ -87,7 +87,7 @@ class DaikinClimate(ClimateEntity):
             return None
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         return self._sensor('temperature')
 
     @property
@@ -106,6 +106,7 @@ class DaikinClimate(ClimateEntity):
     def extra_state_attributes(self):
         return {'state_is_assumed':True,'power_state_known':self.controller.state.known,
                 'last_operating_mode':self.controller.state.mode,'profile':self.binding['profile'],
+                'ac_brand':self.binding.get('brand',self.controller.meta.get('brand','Daikin')),
                 'profile_models':self.controller.meta['models'],'profile_status':self.controller.meta['status'],
                 'profile_fans_by_mode':self.controller.meta['fans_by_mode'],
                 'mode_has_fixed_temperature':f'{self.controller.state.mode}/{self.controller.state.fan}' in self.controller.meta.get('fixed_temperatures',{}),
