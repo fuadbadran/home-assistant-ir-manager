@@ -1,7 +1,14 @@
 {
-  "title": "Daikin IR Manager",
+  "title": "Home Assistant IR Manager by Fuad Badran",
   "config": {
     "step": {
+      "brand": {
+        "title": "Choose your AC brand",
+        "description": "Choose the brand printed on the AC or original remote. Only brands with convertible IR files are offered. O General uses experimental Fujitsu-family candidates; it is not General Electric or Super General.",
+        "data": {
+          "brand": "AC brand"
+        }
+      },
       "user": {
         "title": "Choose Tuya Local IR devices",
         "description": "Select one remote, or several to set up a whole project. Add the devices to Tuya Local first. Each selected remote must control a different AC. Sensors are matched only from that physical device.",
@@ -10,17 +17,17 @@
         }
       },
       "model": {
-        "title": "Choose a Daikin code profile",
-        "description": "Choose by the AC or remote model number. Experimental profiles need physical testing. No signal is sent during setup. You can change this later.",
+        "title": "Choose your {brand} model",
+        "description": "{compatibility} Select a matching model or remote number below. No IR is sent during setup. You can change the model later in Configure.",
         "data": {
-          "profile": "Daikin profile / supported models"
+          "profile": "AC / remote model"
         }
       },
       "settings": {
-        "title": "Name and temperature limits",
-        "description": "Setting up {count} AC(s). Profile models: {models}. Limits are in Celsius. Multiple devices use their room/device names automatically; choose one device later in Configure to customize its name or sensors.",
+        "title": "Name your AC and choose its settings",
+        "description": "Enter the AC name you want to see in Entities and on the remote, for example Living Room AC. This is independent of the IR device name. Setting up {count} AC(s); model: {models}. Limits are in Celsius. Batches use room/device names; select one AC in Configure to name it individually.",
         "data": {
-          "name": "Remote name",
+          "name": "AC name",
           "minimum": "Minimum target temperature (\u00b0C)",
           "maximum": "Maximum target temperature (\u00b0C)",
           "temperature": "Room temperature sensor (optional)",
@@ -30,28 +37,36 @@
     },
     "error": {
       "invalid_limits": "Use limits and steps supported by the selected profile.",
-      "invalid_name": "Enter a remote name.",
+      "invalid_name": "Enter the AC name you want to see in Entities, for example Living Room AC.",
       "invalid_remote": "Select an available Tuya Local remote with unambiguous sensors."
     },
     "abort": {
       "no_remotes": "No unused Tuya Local remotes found. Add and enable a device in Tuya Local first.",
-      "already_configured": "This remote already has a Daikin IR Manager climate."
+      "already_configured": "This IR device already has an AC entity in Home Assistant IR Manager.",
+      "no_profiles": "No convertible model files are available for this brand."
     }
   },
   "options": {
     "step": {
-      "model": {
-        "title": "Choose a Daikin code profile",
-        "description": "Choose by the AC or remote model number. Experimental profiles need physical testing. No signal is sent during setup. You can change this later.",
+      "brand": {
+        "title": "Choose your AC brand",
+        "description": "Choose the brand printed on the AC or original remote. Only brands with convertible IR files are offered. O General uses experimental Fujitsu-family candidates; it is not General Electric or Super General.",
         "data": {
-          "profile": "Daikin profile / supported models"
+          "brand": "AC brand"
+        }
+      },
+      "model": {
+        "title": "Choose your {brand} model",
+        "description": "{compatibility} Select a matching model or remote number below. No IR is sent during setup. You can change the model later in Configure.",
+        "data": {
+          "profile": "AC / remote model"
         }
       },
       "settings": {
-        "title": "Name and temperature limits",
-        "description": "Setting up {count} AC(s). Profile models: {models}. Limits are in Celsius. Multiple devices use their room/device names automatically; choose one device later in Configure to customize its name or sensors.",
+        "title": "Name your AC and choose its settings",
+        "description": "Enter the AC name you want to see in Entities and on the remote, for example Living Room AC. This is independent of the IR device name. Setting up {count} AC(s); model: {models}. Limits are in Celsius. Batches use room/device names; select one AC in Configure to name it individually.",
         "data": {
-          "name": "Remote name",
+          "name": "AC name",
           "minimum": "Minimum target temperature (\u00b0C)",
           "maximum": "Maximum target temperature (\u00b0C)",
           "temperature": "Room temperature sensor (optional)",
@@ -67,10 +82,11 @@
     },
     "error": {
       "invalid_limits": "Use limits and steps supported by the selected profile.",
-      "invalid_name": "Enter a remote name."
+      "invalid_name": "Enter the AC name you want to see in Entities, for example Living Room AC."
     },
     "abort": {
-      "no_remotes": "Select at least one AC."
+      "no_remotes": "Select at least one AC.",
+      "no_profiles": "No convertible model files are available for this brand."
     }
   }
 }
