@@ -3,12 +3,11 @@ from dataclasses import asdict
 import json
 import math
 from pathlib import Path
-import probatio as vol
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature, HVACMode
 from homeassistant.const import ATTR_TEMPERATURE, EVENT_STATE_CHANGED, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv, entity_platform, entity_registry as er
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 from homeassistant.util.unit_conversion import TemperatureConverter
@@ -24,12 +23,6 @@ async def async_setup_entry(hass,entry,async_add_entities):
         profile=await hass.async_add_executor_job(lambda p=path:json.loads(p.read_text()))
         entities.append(DaikinClimate(hass,entry,binding,profile))
     async_add_entities(entities)
-    platform=entity_platform.async_get_current_platform()
-    platform.async_register_entity_service('resync',{
-        vol.Required('power'):cv.boolean,vol.Required('mode'):str,
-        vol.Required('temperature'):vol.Coerce(float),vol.Required('fan'):str},'async_resync')
-    platform.async_register_entity_service('forget',{},'async_forget')
-    platform.async_register_entity_service('test_profile',{vol.Required('confirm_ac_already_on'):vol.In([True])},'async_test_profile')
 
 class DaikinClimate(ClimateEntity):
     _attr_should_poll=False
@@ -105,6 +98,7 @@ class DaikinClimate(ClimateEntity):
     @property
     def extra_state_attributes(self):
         return {'state_is_assumed':True,'power_state_known':self.controller.state.known,
+                'direct_control':True,'power_command_type':self.controller.meta['power'],
                 'last_operating_mode':self.controller.state.mode,'profile':self.binding['profile'],
                 'ac_brand':self.binding.get('brand',self.controller.meta.get('brand','Daikin')),
                 'profile_models':self.controller.meta['models'],'profile_status':self.controller.meta['status'],
@@ -121,7 +115,8 @@ class DaikinClimate(ClimateEntity):
             try:
                 belief=Belief(**saved['state'])
                 self.controller.validate(belief)
-                belief.known=False # Restart/reload is not evidence of physical AC power.
+                # Restore the last assumed command state; it is not physical
+                # feedback, and no manual status setup is required on restart.
                 self.controller.state=belief
             except (TypeError,KeyError,ValueError):
                 pass
@@ -146,12 +141,12 @@ class DaikinClimate(ClimateEntity):
     async def _persist(self,state):
         await self._store.async_save({'profile':self.binding['profile'],'state':asdict(state)})
         # Controller exposes uncertainty immediately; final state is written again
-        # after the operation commits in _apply/resync.
+        # after the operation commits in _apply.
         self.async_write_ha_state()
 
     async def _send(self,payload):
         if not self.available:
-            raise HomeAssistantError('Tuya Local remote is unavailable; inspect AC and resync')
+            raise HomeAssistantError('Tuya Local IR device is offline; check its power and Wi-Fi')
         await self.hass.services.async_call('remote','send_command',{
             'entity_id':resolve(self.hass,self.binding,'remote'),'command':payload,'num_repeats':1},blocking=True,context=self._context)
 
@@ -186,22 +181,3 @@ class DaikinClimate(ClimateEntity):
     async def async_turn_off(self):
         await self._apply(power=False)
 
-    async def async_resync(self,power,mode,temperature,fan):
-        try:
-            await self.controller.resync(power=power,mode=mode,temperature=temperature,fan=fan,persist=self._persist)
-        except ControlError as err:
-            raise HomeAssistantError(str(err)) from err
-        self.async_write_ha_state()
-
-    async def async_forget(self):
-        await self.controller.forget(self._persist)
-        self.async_write_ha_state()
-
-    async def async_test_profile(self,confirm_ac_already_on):
-        if confirm_ac_already_on is not True:
-            raise HomeAssistantError('Confirm the AC is already on before testing')
-        try:
-            await self.controller.test(self._send,self._persist)
-        except ControlError as err:
-            raise HomeAssistantError(str(err)) from err
-        self.async_write_ha_state()
