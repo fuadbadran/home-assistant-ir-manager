@@ -10,7 +10,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.helpers import entity_registry as er
 from homeassistant.config_entries import ConfigEntries
 from homeassistant import loader
-from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.bootstrap import async_load_base_functionality
 
 async def main():
     with tempfile.TemporaryDirectory() as temporary:
@@ -20,10 +20,8 @@ async def main():
         hass.config_entries=ConfigEntries(hass,{})
         try:
             loader.async_setup(hass)
-            await hass.config_entries.async_initialize()
-            await ar.async_load(hass)
-            await dr.async_load(hass)
-            await er.async_load(hass)
+            await loader.async_get_custom_components(hass)
+            assert await async_load_base_functionality(hass)
             assert await async_setup_component(hass,'homeassistant',{})
             assert await async_setup_component(hass,'daikin_ir_manager',{})
             registry=er.async_get(hass)
