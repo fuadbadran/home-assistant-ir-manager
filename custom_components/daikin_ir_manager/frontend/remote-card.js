@@ -1,8 +1,27 @@
 /* Daikin IR Manager: dependency-free, English-only remote card. */
+function fanLabel(value,available=[]){
+  const raw=String(value||''),key=raw.toLowerCase();
+  const aliases={auto:'Auto',quiet:'Quiet',silent:'Silent',low:'Low',mid:'Medium',med:'Medium',middle:'Medium',medium:'Medium',high:'High',lowmedium:'Medium-low',mediumlow:'Medium-low',mediumhigh:'Medium-high',highest:'Max',top:'Max',max:'Max',lowest:'Very low',ultralow:'Very low',min:'Min',turbo:'Turbo',powerful:'Powerful',nature:'Natural',breeze:'Breeze',night:'Night',sleep:'Sleep',econo:'Eco',eco:'Eco',normal:'Normal',soft:'Soft'};
+  if(aliases[key])return aliases[key];
+  const match=key.match(/^(?:level)?(\d+)$/);
+  if(match){
+    const speeds=available.map(String).filter(v=>/^(?:level)?\d+$/i.test(v)).sort((a,b)=>Number(a.replace(/level/i,''))-Number(b.replace(/level/i,'')));
+    const labels={2:['Low','High'],3:['Low','Medium','High'],4:['Low','Medium-low','Medium-high','High'],5:['Low','Medium-low','Medium','Medium-high','High']};
+    const index=speeds.indexOf(raw);
+    if(!speeds.some(v=>Number(v.replace(/level/i,''))===0)&&labels[speeds.length]&&index>=0)return labels[speeds.length][index];
+    return `Speed ${match[1]}`;
+  }
+  return raw?raw.charAt(0).toUpperCase()+raw.slice(1):'—';
+}
+function fanOptions(available=[]){
+  const rank={Auto:0,Quiet:10,Silent:11,Night:12,Sleep:13,'Very low':20,Min:21,Low:30,'Medium-low':40,Medium:50,'Medium-high':60,High:70,Max:80,Turbo:90,Powerful:91};
+  return available.map(value=>({value,label:fanLabel(value,available)})).sort((a,b)=>(rank[a.label]??95)-(rank[b.label]??95)||a.label.localeCompare(b.label));
+}
 class DaikinIRRemote extends HTMLElement {
   setConfig(config) {
     if (!config.entity) throw new Error('Choose a climate entity');
     this.config = config;
+    this.speedSignature=undefined;
     if (!this.shadowRoot) this.attachShadow({mode:'open'});
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;width:min(380px,calc(100vw - 32px));max-width:100%;margin:auto;font-family:var(--paper-font-body1_-_font-family,Arial,sans-serif)}
@@ -10,21 +29,21 @@ class DaikinIRRemote extends HTMLElement {
       header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}h3{font-size:15px;letter-spacing:2px;margin:0;overflow-wrap:anywhere}#status{font-size:12px}
       .display{text-align:center;border-radius:22px;background:#f0f4f8;padding:19px 4px;margin-bottom:14px}#target{font-size:64px;font-weight:700;line-height:1.2}.caption{font-size:11px;color:#60768a}
       .row{display:flex;gap:10px;margin-top:12px}.row>*{flex:1;min-width:0}button{cursor:pointer;border:2px solid transparent;border-radius:18px;min-height:66px;background:#f0f4f8;color:#183b54;font-weight:600;font-size:14px}button.active{border-color:#2085b5;background:#e4f4fd}button:disabled{opacity:.45;cursor:default}button:hover:enabled{filter:brightness(.96)}
-      #modes{flex-wrap:wrap}#modes button{flex:1 0 25%;font-size:12px}.room{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:14px 0}.note{text-align:center;font-size:11px;color:#74879a;margin:15px 0 0}#error{font-size:12px;color:#b42318;white-space:pre-wrap}#fan{width:100%;margin-top:12px;min-height:78px}.small{min-height:34px;font-size:11px}
+      #modes{flex-wrap:wrap}#modes button{flex:1 0 25%;font-size:12px}.room{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.room>div{background:#f6f9fb;border-radius:14px;padding:12px 5px;text-align:center}.sensorLabel{display:block;font-size:12px;color:#60768a;margin-bottom:6px}.room strong{display:block;font-size:24px;line-height:1.2;font-weight:700;white-space:nowrap}.note{text-align:center;font-size:11px;color:#74879a;margin:15px 0 0}#error{font-size:12px;color:#b42318;white-space:pre-wrap}.tempButton{font-size:42px;font-weight:500;line-height:1;min-height:72px}.fanControl{margin-top:12px;background:#f0f4f8;border-radius:18px;padding:10px;text-align:center}.fanLabel{display:block;font-size:11px;color:#60768a;letter-spacing:1px}#fan{width:100%;min-height:42px;background:transparent;color:#183b54;border:0;font-size:22px;font-weight:700;text-align:center;cursor:pointer}#fan:disabled{opacity:.45;cursor:default}
       form{border-top:1px solid #dbe5ed;margin-top:16px;padding-top:12px}label{display:block;font-size:12px;margin:10px 0}select,input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #c7d5e1;border-radius:8px;background:white;color:#183b54}.hidden{display:none}
       .settingsButton{display:block;margin-top:18px;padding:12px;border-top:1px solid #dbe5ed;text-align:center;font-size:13px;font-weight:600;color:#176c96;text-decoration:none;border-radius:8px}.settingsButton:hover{background:#f0f4f8}
     </style><div class="remote"><header><h3 id="name"></h3><span id="status"></span></header>
       <div class="display"><div id="target"></div><span class="caption" id="unit"></span></div>
-      <div class="room"><span id="temperature"></span><span id="humidity"></span></div>
-      <div class="row"><button id="cooler">Cooler −</button><button id="warmer">Warmer +</button></div>
+      <div class="room"><div><span class="sensorLabel">Room temperature</span><strong id="temperature"></strong></div><div><span class="sensorLabel">Humidity</span><strong id="humidity"></strong></div></div>
+      <div class="row"><button class="tempButton" id="cooler" aria-label="Decrease temperature">−</button><button class="tempButton" id="warmer" aria-label="Increase temperature">+</button></div>
       <div class="row"><button id="on">ON</button><button id="off">OFF</button></div>
-      <div class="row" id="modes"></div><button id="fan"></button>
+      <div class="row" id="modes"></div><div class="fanControl"><label class="fanLabel" for="fan">FAN SPEED</label><select id="fan" aria-label="Fan speed"></select></div>
       <p class="note" id="note"></p><div id="error" role="alert"></div>
       <a class="settingsButton" href="/config/integrations/integration/daikin_ir_manager">Settings</a></div>`;
     const el=id=>this.shadowRoot.getElementById(id);
     el('cooler').onclick=()=>this.adjust(-1);el('warmer').onclick=()=>this.adjust(1);
     el('on').onclick=()=>this.call('climate','turn_on');el('off').onclick=()=>this.call('climate','turn_off');
-    el('fan').onclick=()=>{const f=this.state.attributes.fan_modes||[];return this.call('climate','set_fan_mode',{fan_mode:f[(f.indexOf(this.state.attributes.fan_mode)+1)%f.length]});};
+    el('fan').onchange=()=>this.call('climate','set_fan_mode',{fan_mode:el('fan').value});
     if(this._hass)this.update();
   }
   set hass(hass){this._hass=hass;if(this.config)this.update();}
@@ -37,14 +56,17 @@ class DaikinIRRemote extends HTMLElement {
     const ready=s.state!=='unavailable';
     el('name').textContent=this.config.name||a.friendly_name||'AC';el('status').textContent=s.state==='unknown'?'READY':s.state.toUpperCase();
     el('target').textContent=Number.isFinite(a.temperature)?`${a.temperature}°`:'—';el('unit').textContent=`Target temperature · ${unit}`;
-    el('temperature').textContent=`Room temperature  ${Number.isFinite(a.current_temperature)?a.current_temperature+' '+unit:'—'}`;
-    el('humidity').textContent=`Humidity  ${Number.isFinite(a.current_humidity)?a.current_humidity+'%':'—'}`;
+    el('temperature').textContent=Number.isFinite(a.current_temperature)?a.current_temperature+' '+unit:'—';
+    el('humidity').textContent=Number.isFinite(a.current_humidity)?a.current_humidity+'%':'—';
     const offline=s.state==='unavailable';
     el('note').textContent=offline?'IR device offline. Check its power and Wi-Fi.':a.power_command_type==='toggle'?'Assumed state · Toggle-power model':'Assumed IR state · Direct control';
     for(const id of ['cooler','warmer','on','off','fan'])el(id).disabled=!ready||this.busy;
     el('on').classList.toggle('active',ready&&!['off','unknown'].includes(s.state));el('off').classList.toggle('active',ready&&s.state==='off');
-    el('fan').textContent=`Fan · ${(a.fan_mode||'—').toUpperCase()}  ↻`;
-    el('modes').replaceChildren();for(const mode of (a.hvac_modes||[]).filter(m=>m!=='off')){const b=document.createElement('button');b.textContent=mode==='fan_only'?'FAN':mode.replaceAll('_',' ').toUpperCase();b.disabled=!ready||this.busy;b.classList.toggle('active',s.state===mode);b.onclick=()=>this.call('climate','set_hvac_mode',{hvac_mode:mode});el('modes').appendChild(b);}
+    const speeds=fanOptions(a.fan_modes||[]),speedSignature=JSON.stringify(speeds);
+    if(this.speedSignature!==speedSignature){this.speedSignature=speedSignature;el('fan').replaceChildren();for(const speed of speeds){const option=document.createElement('option');option.value=speed.value;option.textContent=speed.label;el('fan').appendChild(option);}}
+    el('fan').value=a.fan_mode;
+    const modeOrder=['cool','dry','fan_only','heat','heat_cool','auto'];
+    el('modes').replaceChildren();for(const mode of (a.hvac_modes||[]).filter(m=>m!=='off').sort((a,b)=>modeOrder.indexOf(a)-modeOrder.indexOf(b))){const b=document.createElement('button');b.textContent=mode==='fan_only'?'FAN':mode.replaceAll('_',' ').toUpperCase();b.disabled=!ready||this.busy;b.classList.toggle('active',s.state===mode);b.onclick=()=>this.call('climate','set_hvac_mode',{hvac_mode:mode});el('modes').appendChild(b);}
   }
   adjust(direction){const a=this.state.attributes;const target=Math.max(a.min_temp,Math.min(a.max_temp,a.temperature+direction*(a.target_temp_step||1)));return this.call('climate','set_temperature',{temperature:target});}
   async call(domain,service,data={}){if(this.busy)return false;this.busy=true;this.update();const err=this.shadowRoot.getElementById('error');err.textContent='';try{await this._hass.callService(domain,service,{entity_id:this.config.entity,...data});return true;}catch(error){err.textContent=error.message||String(error);return false;}finally{this.busy=false;this.update();}}
