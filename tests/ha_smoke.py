@@ -4,25 +4,22 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import logging
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import entity_registry as er
-from homeassistant.config_entries import ConfigEntries
 from homeassistant import loader
-from homeassistant.bootstrap import async_load_base_functionality
+from homeassistant.bootstrap import async_from_config_dict
 
 async def main():
     with tempfile.TemporaryDirectory() as temporary:
         root=Path(temporary)
         shutil.copytree(Path(__file__).resolve().parents[1]/'custom_components',root/'custom_components',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
         hass=HomeAssistant(str(root))
-        hass.config_entries=ConfigEntries(hass,{})
         try:
             loader.async_setup(hass)
-            await loader.async_get_custom_components(hass)
-            assert await async_load_base_functionality(hass)
-            assert await async_setup_component(hass,'homeassistant',{})
+            assert await async_from_config_dict({},hass) is not None
             assert await async_setup_component(hass,'daikin_ir_manager',{})
             registry=er.async_get(hass)
             remote=registry.async_get_or_create('remote','tuya_local','fake-remote-room1',suggested_object_id='ci_room1')
@@ -57,4 +54,6 @@ async def main():
         finally:
             await hass.async_stop()
 
-if __name__=='__main__':asyncio.run(main())
+if __name__=='__main__':
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(main())
