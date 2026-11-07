@@ -21,58 +21,10 @@ for flow in ('config','options'):
 (COMPONENT/'strings.json').write_text(json.dumps(strings,indent=2)+'\n')
 (COMPONENT/'translations').mkdir(exist_ok=True)
 (COMPONENT/'translations/en.json').write_text(json.dumps(strings,indent=2)+'\n')
-services='''resync:
-  name: Resync observed AC state
-  description: Record actual observed power, last mode, target temperature in Celsius and fan. Sends no IR.
-  target:
-    entity:
-      integration: daikin_ir_manager
-      domain: climate
-  fields:
-    power:
-      required: true
-      selector:
-        boolean:
-    mode:
-      required: true
-      selector:
-        text:
-    temperature:
-      required: true
-      selector:
-        number:
-          min: 10
-          max: 40
-          step: 0.5
-          mode: box
-    fan:
-      required: true
-      selector:
-        text:
-forget:
-  name: Forget assumed AC state
-  description: Require observation and resync before further control. Sends no IR.
-  target:
-    entity:
-      integration: daikin_ir_manager
-      domain: climate
-test_profile:
-  name: Test selected Daikin profile
-  description: Sends one settings signal. AC must already be on. Observe the result and resync afterwards.
-  target:
-    entity:
-      integration: daikin_ir_manager
-      domain: climate
-  fields:
-    confirm_ac_already_on:
-      required: true
-      selector:
-        boolean:
-dashboard:
+services="""dashboard:
   name: Generate remotes dashboard
-  description: Return a dashboard configuration containing every Daikin IR Manager climate. Does not modify existing dashboards.
-'''
-services=services.replace('Daikin IR Manager','Home Assistant IR Manager by Fuad Badran').replace('Test selected Daikin profile','Test AC model').replace('Resync observed AC state','Match current AC status')
+  description: Return an automatic dashboard for Home Assistant IR Manager by Fuad Badran. Does not modify existing dashboards.
+"""
 (COMPONENT/'services.yaml').write_text(services)
 catalog=json.loads((COMPONENT/'profiles/catalog.json').read_text())
 lines=['# IR model profile catalog','',f"Pinned SmartIR commit: `{catalog['upstream_commit']}`",'', 'A profile lists candidate models, not a guarantee for every firmware or indoor unit. Only source-original Daikin 1102 Cool/24/Auto was physically confirmed in the original setup. Converted/normalized profiles require on-site tests. O General uses Fujitsu-family candidates only; see BRANDS.md.','', '| Brand | File | Models | Availability |','|---|---|---|---|']
