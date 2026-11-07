@@ -27,6 +27,8 @@ async def main():
             result=await hass.config_entries.flow.async_init('daikin_ir_manager',context={'source':'user'})
             assert result['step_id']=='user',result
             result=await hass.config_entries.flow.async_configure(result['flow_id'],{'remotes':[remote.entity_id]})
+            assert result['step_id']=='brand',result
+            result=await hass.config_entries.flow.async_configure(result['flow_id'],{'brand':'Daikin'})
             assert result['step_id']=='model',result
             result=await hass.config_entries.flow.async_configure(result['flow_id'],{'profile':'1102'})
             assert result['step_id']=='settings',result
@@ -38,6 +40,19 @@ async def main():
             assert state is not None
             assert state.attributes['power_state_known'] is False
             assert state.attributes['min_temp']==18 and state.attributes['max_temp']==28
+            assert state.attributes['friendly_name']=='CI Room 1'
+            # Renaming through entry options updates the title and entity name,
+            # while preserving the registry ID and stable climate entity ID.
+            options=await hass.config_entries.options.async_init(result['result'].entry_id)
+            options=await hass.config_entries.options.async_configure(options['flow_id'],{'devices':[remote.id]})
+            assert options['step_id']=='brand',options
+            options=await hass.config_entries.options.async_configure(options['flow_id'],{'brand':'Daikin'})
+            options=await hass.config_entries.options.async_configure(options['flow_id'],{'profile':'1102'})
+            options=await hass.config_entries.options.async_configure(options['flow_id'],{'name':'Living Room AC','minimum':18,'maximum':28})
+            assert options['type']=='create_entry',options
+            await hass.async_block_till_done()
+            assert result['result'].title=='Living Room AC'
+            assert hass.states.get(climate).attributes['friendly_name']=='Living Room AC'
             sent=[]
             async def capture(call):sent.append(call.data)
             hass.services.async_register('remote','send_command',capture)
@@ -49,8 +64,25 @@ async def main():
             assert len(sent)==1 and sent[0]['entity_id']==remote.entity_id,sent
             assert sent[0]['command'].startswith('b64:')
             response=await hass.services.async_call('daikin_ir_manager','dashboard',{},blocking=True,return_response=True)
-            assert response['dashboard']['views'][0]['sections'][0]['cards'][0]['entity']==climate
-            print('PASS: real HA config flow, climate setup, resync, OFF setpoint, Tuya send routing, dashboard response')
+            assert response['dashboard']['views'][0]['cards'][0]['type']=='custom:daikin-ir-manager'
+            # A second room can select a different brand without affecting room 1.
+            remote2=registry.async_get_or_create('remote','tuya_local','fake-remote-room2',suggested_object_id='ci_room2')
+            hass.states.async_set(remote2.entity_id,'on')
+            flow=await hass.config_entries.flow.async_init('daikin_ir_manager',context={'source':'user'})
+            flow=await hass.config_entries.flow.async_configure(flow['flow_id'],{'remotes':[remote2.entity_id]})
+            flow=await hass.config_entries.flow.async_configure(flow['flow_id'],{'brand':'LG'})
+            from custom_components.daikin_ir_manager.config_flow import brand_profiles
+            model=next(iter(brand_profiles('LG')))
+            flow=await hass.config_entries.flow.async_configure(flow['flow_id'],{'profile':model})
+            from custom_components.daikin_ir_manager.config_flow import PROFILES
+            row=PROFILES[model]
+            flow=await hass.config_entries.flow.async_configure(flow['flow_id'],{'name':'Bedroom AC','minimum':row['min_temperature'],'maximum':row['max_temperature']})
+            assert flow['type']=='create_entry',flow
+            await hass.async_block_till_done()
+            climates=[hass.states.get(e.entity_id) for e in registry.entities.values() if e.platform=='daikin_ir_manager']
+            assert len(climates)==2 and any(s.attributes['ac_brand']=='LG' for s in climates)
+            assert len(sent)==1,'Creating another AC must not transmit'
+            print('PASS: real HA brand/model flow, AC naming/rename, stable entity IDs, two-brand isolation, resync, OFF setpoint, native send routing, automatic dashboard response')
         finally:
             await hass.async_stop()
 

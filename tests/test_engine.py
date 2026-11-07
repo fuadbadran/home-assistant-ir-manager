@@ -96,6 +96,7 @@ class Catalog(unittest.TestCase):
         for item in catalog['profiles']:
             if not item['enabled']:continue
             data=profile(item['id']);c=engine.Controller(data)
+            c.validate(c.state)
             for mode in item['modes']:
                 for fan in c.fans(mode):
                     t=item['min_temperature']
