@@ -1,5 +1,6 @@
 """Daikin IR Manager, using existing Tuya Local entities only."""
 from pathlib import Path
+import shutil
 import probatio as vol
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
@@ -12,7 +13,25 @@ CONFIG_SCHEMA=cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass, config):
     hass.data.setdefault(DOMAIN,{})
     await hass.http.async_register_static_paths([StaticPathConfig('/daikin_ir_manager/remote-card.js',str(Path(__file__).parent/'frontend/remote-card.js'),False)])
-    frontend.add_extra_js_url(hass,f'/daikin_ir_manager/remote-card.js?v={VERSION}')
+    # The public asset contains UI code only. Keep it available even when the
+    # user removes every config entry and the integration is not loaded at boot.
+    asset=Path(hass.config.path('www/home-assistant-ir-manager/remote-card.js'))
+    def install_asset():
+        asset.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(Path(__file__).parent/'frontend/remote-card.js',asset)
+    await hass.async_add_executor_job(install_asset)
+    url=f'/local/home-assistant-ir-manager/remote-card.js?v={VERSION}'
+    await hass.http.async_register_static_paths([StaticPathConfig('/local/home-assistant-ir-manager/remote-card.js',str(asset),False)])
+    frontend.add_extra_js_url(hass,url)
+    lovelace=hass.data['lovelace']
+    if lovelace.resource_mode=='storage':
+        resources=lovelace.resources
+        await resources.async_get_info()
+        existing=next((r for r in resources.async_items() if r['url'].split('?')[0]=='/local/home-assistant-ir-manager/remote-card.js'),None)
+        if existing:
+            await resources.async_update_item(existing['id'],{'res_type':'module','url':url})
+        else:
+            await resources.async_create_item({'res_type':'module','url':url})
 
     async def dashboard(call):
         return {'dashboard':{'title':'Home Assistant IR Manager by Fuad Badran','views':[{
