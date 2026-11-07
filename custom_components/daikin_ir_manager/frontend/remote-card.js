@@ -18,10 +18,19 @@ function fanOptions(available=[]){
   return available.map(value=>({value,label:fanLabel(value,available)})).sort((a,b)=>(rank[a.label]??95)-(rank[b.label]??95)||a.label.localeCompare(b.label));
 }
 function fanSymbol(label){
-  if(label==='Auto')return '✦';
-  if(['Quiet','Silent','Sleep','Night'].includes(label))return '☾';
-  if(['Turbo','Powerful','Max'].includes(label))return 'ϟ';
-  return ({Low:'▂','Medium-low':'▂▄',Medium:'▂▄▆','Medium-high':'▂▄▆▇',High:'▂▄▆█'})[label]||'≋';
+  const counts={Low:1,'Medium-low':2,Medium:2,'Medium-high':3,High:3,Max:3,Turbo:3,Powerful:3};
+  const count=counts[label]||1;
+  const group=document.createElement('span');group.className='fanGlyphs';
+  for(let i=0;i<count;i++){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    const partial=(label==='Medium-low'&&i===1)||(label==='Medium-high'&&i===2);
+    if(partial)svg.classList.add('partial');
+    for(const angle of [0,120,240]){const blade=document.createElementNS(svg.namespaceURI,'path');blade.setAttribute('d','M12 10 C8 10 6 7 8 4 C10 1 15 2 15 5 C15 7 13 9 12 10 Z');blade.setAttribute('transform',`rotate(${angle} 12 12)`);svg.appendChild(blade);}
+    const hub=document.createElementNS(svg.namespaceURI,'circle');hub.setAttribute('cx','12');hub.setAttribute('cy','12');hub.setAttribute('r',label==='Auto'?'5':'2.2');hub.setAttribute('class','fanHub');svg.appendChild(hub);
+    if(label==='Auto'){const text=document.createElementNS(svg.namespaceURI,'text');text.setAttribute('x','12');text.setAttribute('y','14.6');text.setAttribute('text-anchor','middle');text.setAttribute('class','fanAuto');text.textContent='A';svg.appendChild(text);}
+    group.appendChild(svg);
+  }
+  return group;
 }
 class DaikinIRRemote extends HTMLElement {
   setConfig(config) {
@@ -37,7 +46,7 @@ class DaikinIRRemote extends HTMLElement {
       .row{display:flex;gap:10px;margin-top:12px}.row>*{flex:1;min-width:0}button{cursor:pointer;border:2px solid transparent;border-radius:18px;min-height:66px;background:#f0f4f8;color:#183b54;font-weight:600;font-size:14px}button.active{border-color:#2085b5;background:#e4f4fd}button:disabled{opacity:.45;cursor:default}button:hover:enabled{filter:brightness(.96)}
       #modes{flex-wrap:wrap}#modes button{flex:1 0 25%;font-size:12px}.room{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.room>div{background:#f6f9fb;border-radius:14px;padding:12px 5px;text-align:center}.sensorLabel{display:block;font-size:12px;color:#60768a;margin-bottom:6px}.room strong{display:block;font-size:24px;line-height:1.2;font-weight:700;white-space:nowrap}.note{text-align:center;font-size:11px;color:#74879a;margin:15px 0 0}#error{font-size:12px;color:#b42318;white-space:pre-wrap}.tempButton{font-size:42px;font-weight:500;line-height:1;min-height:72px}.fanControl{margin-top:12px;background:#f0f4f8;border-radius:18px;padding:10px;text-align:center}.fanLabel{display:block;font-size:11px;color:#60768a;letter-spacing:1px}#fan{width:100%;min-height:42px;background:transparent;color:#183b54;border:0;font-size:22px;font-weight:700;text-align:center;cursor:pointer}#fan:disabled{opacity:.45;cursor:default}
       form{border-top:1px solid #dbe5ed;margin-top:16px;padding-top:12px}label{display:block;font-size:12px;margin:10px 0}select,input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #c7d5e1;border-radius:8px;background:white;color:#183b54}.hidden{display:none}
-      .fanPicker summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;font-size:22px;font-weight:700;border-radius:12px}.fanPicker summary::-webkit-details-marker{display:none}.fanPicker summary:after{content:'⌄';font-size:18px;color:#60768a}.fanPicker[open] summary{background:#e4f4fd}.fanMenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}.fanMenu button{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:12px;padding:8px 12px;text-align:left;background:#fff;font-size:13px}.fanMenu .fanIcon{font-size:14px;letter-spacing:-2px;flex:0 0 30px}.fanIcon{font-size:26px;color:#1683b1;width:28px;text-align:center}.fanMenu button.active:after{content:'✓';margin-left:auto;color:#1683b1}.fanPicker summary:focus-visible,.fanMenu button:focus-visible{outline:3px solid #1683b1;outline-offset:2px}
+      .fanPicker summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;font-size:22px;font-weight:700;border-radius:12px}.fanPicker summary::-webkit-details-marker{display:none}.fanPicker summary:after{content:'⌄';font-size:18px;color:#60768a}.fanPicker[open] summary{background:#e4f4fd}.fanMenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}.fanMenu button{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:12px;padding:8px 12px;text-align:left;background:#fff;font-size:13px}.fanMenu .fanIcon{flex:0 0 46px;width:46px}.fanGlyphs{display:flex;align-items:center;justify-content:center;gap:1px;width:100%}.fanGlyphs svg{width:22px;height:22px;fill:currentColor;flex-shrink:0}.fanMenu .fanGlyphs svg{width:14px;height:18px}.fanGlyphs .partial{opacity:.35}.fanHub{fill:#f0f4f8;stroke:currentColor;stroke-width:1.5}.fanAuto{fill:currentColor;font:bold 8px Arial}.fanMenu button>span:last-child{min-width:0;overflow-wrap:anywhere}.fanMenu button{gap:5px;padding:8px}.fanIcon{font-size:26px;color:#1683b1;width:28px;text-align:center}.fanMenu button.active:after{content:'✓';margin-left:auto;color:#1683b1}.fanPicker summary:focus-visible,.fanMenu button:focus-visible{outline:3px solid #1683b1;outline-offset:2px}
 
     </style><div class="remote"><header><h3 id="name"></h3><span id="status"></span></header>
       <div class="display"><div id="target"></div><span class="caption" id="unit"></span></div>
@@ -70,8 +79,8 @@ class DaikinIRRemote extends HTMLElement {
     for(const id of ['cooler','warmer','on','off','fan'])el(id).disabled=!ready||this.busy;
     el('on').classList.toggle('active',ready&&!['off','unknown'].includes(s.state));el('off').classList.toggle('active',ready&&s.state==='off');
     const speeds=fanOptions(a.fan_modes||[]),speedSignature=JSON.stringify(speeds);
-    if(this.speedSignature!==speedSignature){this.speedSignature=speedSignature;el('fanMenu').replaceChildren();for(const speed of speeds){const option=document.createElement('button');option.type='button';option.dataset.value=speed.value;const icon=document.createElement('span');icon.className='fanIcon';icon.setAttribute('aria-hidden','true');icon.textContent=fanSymbol(speed.label);const name=document.createElement('span');name.textContent=speed.label;option.append(icon,name);option.onclick=()=>{el('fanPicker').open=false;el('fan').focus();this.call('climate','set_fan_mode',{fan_mode:speed.value});};el('fanMenu').appendChild(option);}}
-    const selected=fanLabel(a.fan_mode,a.fan_modes||[]);el('fanValue').textContent=selected;el('fanIcon').textContent=fanSymbol(selected);el('fanIcon').setAttribute('aria-hidden','true');
+    if(this.speedSignature!==speedSignature){this.speedSignature=speedSignature;el('fanMenu').replaceChildren();for(const speed of speeds){const option=document.createElement('button');option.type='button';option.dataset.value=speed.value;const icon=document.createElement('span');icon.className='fanIcon';icon.setAttribute('aria-hidden','true');icon.appendChild(fanSymbol(speed.label));const name=document.createElement('span');name.textContent=speed.label;option.append(icon,name);option.onclick=()=>{el('fanPicker').open=false;el('fan').focus();this.call('climate','set_fan_mode',{fan_mode:speed.value});};el('fanMenu').appendChild(option);}}
+    const selected=fanLabel(a.fan_mode,a.fan_modes||[]);el('fanValue').textContent=selected;el('fanIcon').replaceChildren(fanSymbol(selected));el('fanIcon').setAttribute('aria-hidden','true');
     for(const option of el('fanMenu').children){const active=option.dataset.value===a.fan_mode;option.classList.toggle('active',active);option.setAttribute('aria-pressed',String(active));option.disabled=!ready||this.busy;}
     el('fan').setAttribute('aria-disabled',String(!ready||!!this.busy));
     const modeOrder=['cool','dry','fan_only','heat','heat_cool','auto'];
