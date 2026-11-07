@@ -28,6 +28,10 @@ Add existing Tuya Local IR devices to Home Assistant as independent AC controls.
 
 The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. **Settings** is a single link to the integration page for editing the AC name, brand, model, limits and sensors.
 
+Large **− / +** buttons adjust the target temperature. Room temperature and humidity use larger, separate readings. Fan speeds have friendly names such as Auto, Low, Medium and High while keeping the original IR command keys unchanged.
+
+In standard dashboard storage mode, the UI resource is registered persistently. Removing all AC entries no longer leaves an empty manager dashboard with a missing-card error after restart.
+
 ## Install once
 
 1. Add your IR hubs to **Tuya Local** first. Each needs an enabled, available `remote` entity.
@@ -153,7 +157,7 @@ For a single AC card, use `type: custom:daikin-ir-remote` with `entity: climate.
 
 ## 5. Use the remote immediately
 
-After saving the setup, use ON/OFF, Cooler/Warmer, mode or fan speed. No synchronization, status form or test is required. The same applies after a Home Assistant restart or integration reload. The app restores its last assumed settings and accepts the next command directly.
+After saving the setup, use ON/OFF, the large −/+ buttons, operating mode or the named fan-speed dropdown (Auto, Low, Medium, High and any additional speeds supported by the model). Room temperature and humidity have larger displays. No synchronization, status form or test is required. The same applies after a Home Assistant restart or integration reload. The app restores its last assumed settings and accepts the next command directly.
 
 A temperature/fan request sends the selected operating settings immediately. Room temperature and humidity are actual linked sensor readings; AC power/mode are assumed because IR has no acknowledgement. Toggle-power profiles can invert the physical state when it differs from the assumed state; an absolute ON/OFF override cannot be guaranteed for those profiles.
 
@@ -178,6 +182,8 @@ Changing the display name keeps the existing entity ID stable. Adding a new AC c
 | AC does not respond | Check transmitter placement and exact model compatibility. IR reception cannot be confirmed by software alone. |
 
 Only controls present in a profile are offered. Swing, sleep and timer are not supported in this preview. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
+
+If you manage dashboard resources in YAML instead of standard storage mode, register `/local/home-assistant-ir-manager/remote-card.js` as a `module` resource once. Standard storage-mode installations register it automatically.
 '''
 
 brands=['# UAE brand coverage','',f'{len(offered)} selectable converted profiles across {len(counts)} source brands. All are experimental until tested on the intended AC.','', '| Brand | Selectable profiles | Catalog files reviewed |','|---|---:|---:|']
