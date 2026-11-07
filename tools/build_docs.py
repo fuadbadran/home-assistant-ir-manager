@@ -26,7 +26,7 @@ readme=f'''# Home Assistant IR Manager by Fuad Badran
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
-The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. **Settings** is a single link to the integration page for editing the AC name, brand, model, limits and sensors.
+The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. Fan speed opens a visual picker with speed bars, quiet/auto symbols and a selected-speed checkmark. AC configuration stays in Devices & services.
 
 Large **− / +** buttons adjust the target temperature. Room temperature and humidity use larger, separate readings. Fan speeds have friendly names such as Auto, Low, Medium and High while keeping the original IR command keys unchanged.
 
@@ -69,7 +69,7 @@ This is broad model-file coverage, **not a guarantee for every AC sold in the UA
 
 ## Direct control
 
-Choose a brand/model, name the AC and save. Controls are available immediately, including after restart or integration reload. There is no status-confirmation form, synchronization step or model-test button. **Settings** opens the integration page only; use **Configure** there to edit the AC setup.
+Choose a brand/model, name the AC and save. Controls are available immediately, including after restart or integration reload. There is no status-confirmation form, synchronization step or model-test button. Use **Configure** on the integration page in Devices & services to edit the AC setup.
 
 Commands are optimistic. IR does not report the actual AC power state. The last assumed settings are restored after restart, but never presented as measured feedback. A temperature or fan request sends the selected operating settings immediately, even if the previous assumed state was OFF. Repeating a request resends its settings. Failures are reported without automatic retries; the next manual request is allowed.
 
