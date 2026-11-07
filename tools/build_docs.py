@@ -1,0 +1,209 @@
+"""Generate English release documentation from the pinned profile catalog."""
+from collections import Counter
+from html import escape
+import json
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+BASE='https://github.com/fuadbadran/home-assistant-ir-manager'
+COMPONENT=ROOT/'custom_components/daikin_ir_manager'
+version=json.loads((COMPONENT/'manifest.json').read_text())['version']
+catalog=json.loads((COMPONENT/'profiles/catalog.json').read_text())['profiles']
+offered=[r for r in catalog if r['enabled']]
+counts=Counter(r['brand'] for r in offered)
+badge='[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)'
+download=f'{BASE}/releases/download/v{version}/home-assistant-ir-manager-{version}.zip'
+
+readme=f'''# Home Assistant IR Manager by Fuad Badran
+
+![AC brands background](docs/brand-banner.svg)
+
+**Private · local IR control · one named climate entity per AC.**
+
+{badge}
+
+[**Download install ZIP · v{version}**]({download}) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+
+Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
+
+The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. Model testing and current-status setup are tucked inside **Settings**, with plain explanations.
+
+## Install once
+
+1. Add your IR hubs to **Tuya Local** first. Each needs an enabled, available `remote` entity.
+2. Sign into your GitHub account and download the **install ZIP** above.
+3. Extract it and copy `custom_components/daikin_ir_manager` into `/config/custom_components/`. The final path must include `/config/custom_components/daikin_ir_manager/manifest.json`.
+4. Restart Home Assistant, then use **Add to Home Assistant** above or **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
+5. Follow [SETUP.md](SETUP.md) to name your AC, link sensors and add the manager card.
+
+The blue button opens setup **after installation**; it does not download private code. [Standard HACS does not support private repositories](https://www.hacs.xyz/docs/faq/private_repositories/). The repository remains private.
+
+## One dashboard for all ACs
+
+Add this Manual card once. Every new AC from this integration appears automatically:
+
+```yaml
+type: custom:daikin-ir-manager
+```
+
+Use a Panel view for the full-width multi-AC layout. To display just one AC instead:
+
+```yaml
+type: custom:daikin-ir-remote
+entity: climate.your_ac
+```
+
+Your existing remotes are preserved. Generated climate entities can also be used in standard thermostat cards, automations and your chosen Alexa connection. This integration does not configure Alexa for you.
+
+## Brand and model coverage
+
+**{len(offered)} convertible IR profiles across {len(counts)} source brands**, from a pinned catalog of {len(catalog)} files. See [BRANDS.md](BRANDS.md) for counts and limitations, and [PROFILES.md](PROFILES.md) for every model and exclusion reason.
+
+O General is offered separately as **experimental Fujitsu-family candidates**. Those files are not confirmed O General model matches. O General, Super General and General Electric are different names and are never treated as interchangeable. TCL, Bosch and other brands without a convertible matching file are not advertised as working.
+
+This is broad model-file coverage, **not a guarantee for every AC sold in the UAE**. All converted profiles require physical testing on the intended AC. No missing IR code or unsupported brand mapping is invented.
+
+## What Settings means
+
+- **Match the AC's current status:** tell the app whether the AC is actually on or off and its last settings. This sends no IR command. It is needed after restart, model changes or use of another remote because IR does not report the AC's power state.
+- **Test this AC model:** deliberately send one settings command after turning the AC on with its original remote. Observe the result, then update current status.
+- **Edit AC name, model or sensors:** opens the integration. Choose **Configure**, select the AC and change its setup.
+
+Room temperature/humidity come from linked sensors; target temperature is never used as ambient temperature. Missing values display `—`. Each AC has independent state and a command queue. Setup and naming changes send no IR. Unknown power and failed sends require status confirmation; the integration never blindly retries a power toggle.
+
+## Validation and limits
+
+Offline tests decode every offered payload, validate the complete exposed command matrix, check DAIKIN64 checksums and test concurrent commands, failures and independent rooms. The CI smoke test runs actual Home Assistant 2026.11.0 with simulated remotes: brand/model setup, naming/rename, stable entity IDs, two-brand isolation, current-status setup, OFF setpoint edits, send routing and manager dashboard generation. See **Actions** for the result of the current commit.
+
+These tests do not confirm hardware reception. Only the original Daikin source Cool/24/Auto signal was physically confirmed in the earlier setup. Swing, sleep and timer controls are not offered. Some source dry/fan-only modes have fixed temperatures; see profile metadata. One IR hub should control one physical AC, and placement must avoid reaching another unit.
+
+## Development and compatibility
+
+```sh
+python -m unittest discover -s tests -v
+node --check custom_components/daikin_ir_manager/frontend/remote-card.js
+python tools/package.py
+```
+
+The existing `daikin_ir_manager` component folder, service domain and card types are retained for compatibility. Existing config entries and entity unique IDs remain valid. The GitHub repository has a new name; existing links redirect. No Tuya keys, Home Assistant tokens or private project configurations belong in this repository.
+
+Original code: MIT, copyright Fuad Badran. SmartIR-derived profile data: MIT, copyright Vassilis Panos; see [LICENSE-SmartIR](LICENSE-SmartIR). Sources: [SmartIR model catalog](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md), [Home Assistant climate API](https://developers.home-assistant.io/docs/core/entity/climate/), [Tuya Local](https://github.com/make-all/tuya-local).
+'''
+
+setup=f'''# Setup: Home Assistant IR Manager by Fuad Badran
+
+{badge}
+
+## 1. Prepare your IR devices
+
+1. Add each hub to **Tuya Local** in Home Assistant. Adding it only to Smart Life or the cloud Tuya integration is not enough.
+2. Open **Settings → Devices & services → Tuya Local**. Confirm its `remote` entity is available.
+3. Give the hub a clear name such as Living Room IR. This identifies the transmitter; you will choose a separate AC name later.
+4. Check its temperature/humidity sensors if present. Values visible only in Smart Life cannot automatically be used here.
+
+## 2. Download and install
+
+1. Sign into the GitHub account that owns this private repository.
+2. Open [Releases]({BASE}/releases/tag/v{version}), expand **Assets**, and download **home-assistant-ir-manager-{version}.zip**. Choose the install ZIP rather than an automatic Source code archive.
+3. Extract it on your computer. Using your normal Home Assistant file-access method, copy `custom_components/daikin_ir_manager` into `/config/custom_components/`.
+4. Confirm this exact file exists: `/config/custom_components/daikin_ir_manager/manifest.json`. Avoid an extra nested ZIP folder.
+5. Restart Home Assistant once and refresh the browser.
+6. Click **Add to Home Assistant** above, or use **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
+
+The button opens the wizard after installation; it does not download private GitHub files. Standard HACS cannot install private repositories.
+
+For an existing installation, back up the current component folder and replace that folder's files with this version. Keep the same folder/domain and your existing entries; do not delete working remotes.
+
+## 3. Add and name an AC
+
+| Screen | What you do |
+|---|---|
+| IR device | Select the Tuya Local transmitter by its friendly name. |
+| AC brand | Choose Samsung, LG, Daikin, Mitsubishi or another offered brand. |
+| AC / remote model | Match the model printed on the unit or original remote. File numbers identify code libraries, not quality. |
+| AC name | Type the name you want in Entities and on the remote, such as **Living Room AC**. This is a required first field for a single AC; it is not the IR device name. |
+| Minimum target temperature | Choose the lowest allowed setpoint in Celsius, within the offered profile range and step. |
+| Maximum target temperature | Choose the highest allowed setpoint. It must be at least the minimum. |
+| Room temperature sensor | Keep the auto-detected same-device sensor or choose another temperature sensor. |
+| Room humidity sensor | Keep the auto-detected same-device sensor or choose another humidity sensor. |
+
+Press **Submit** to save. The integration entry and new climate entity use your chosen AC name. Setup sends no IR commands.
+
+For 14 or 15 ACs sharing a starting model/limits, select all their IR hubs on the first screen. Batch setup uses room/device names and auto-detected sensors. To set an individual AC name or sensor afterward, choose **Configure** and select only that AC. Devices with different brands/models can be added in separate entries or batches.
+
+O General offers Fujitsu-family candidate files for testing, not verified O General model matches. If the model is absent or no candidate works, do not assume another brand is compatible.
+
+## 4. Add a dashboard that updates itself
+
+1. Open your dashboard and select **Edit dashboard → Add card → Manual**.
+2. Paste:
+
+```yaml
+type: custom:daikin-ir-manager
+```
+
+3. Save and refresh the browser. A Panel view gives the full-width layout.
+4. All ACs added through this integration appear by their chosen names. Future entries appear automatically; no extra card or copied configuration is required for each AC.
+
+For a separate new dashboard, you can also run `daikin_ir_manager.dashboard` from **Developer tools → Actions** and copy its returned `dashboard` object into the new dashboard's raw editor. The action returns configuration; it does not overwrite existing dashboards.
+
+For a single AC card, use `type: custom:daikin-ir-remote` with `entity: climate.your_ac`. Find the actual entity ID in **Settings → Devices & services → Entities**. Changing an AC's display name later preserves its existing entity ID so automations keep working.
+
+## 5. Start using the remote
+
+The main remote contains ON/OFF, target temperature, operating modes and fan speed, plus actual room temperature/humidity when available. Modes and fan speeds depend on the selected model.
+
+If it says **Open Settings once**, open **Settings → Match the AC's current status**:
+
+1. Look at the actual AC or use its original remote to establish a known state.
+2. Choose **AC is ON** or **AC is OFF**.
+3. Enter operating mode, set temperature and fan speed. If OFF, use the last-used settings.
+4. Press **Save current AC status**. This updates the app without sending a command.
+5. Close Settings and use the normal remote controls.
+
+Why this is needed: IR commands travel from the hub to the AC, but the AC does not send its power status back. A temperature sensor reports room conditions, not whether the AC is on. Repeat this step after a restart, model change or use of another remote if state no longer matches.
+
+## 6. Change a name, brand, model or sensors
+
+Open the remote's **Settings → Edit AC name, model or sensors**, or **Settings → Devices & services → Home Assistant IR Manager by Fuad Badran → Configure**. Select the AC, choose brand/model, then edit **AC name**, limits and sensors. Save. Its entry and remote use the new name; existing entity IDs remain stable.
+
+## 7. Test an unfamiliar model
+
+1. Choose the candidate brand/model through **Configure**.
+2. Turn the AC on with its original remote.
+3. Open the card's **Settings → Test this AC model** and read the explanation.
+4. Choose **Send test command** and confirm the AC is already on. This sends one command and may change settings.
+5. Observe whether the AC responds, then use **Match the AC's current status** above.
+
+If it does not respond, choose another appropriate model and test deliberately. The app cannot automatically confirm which IR code worked. It does not cycle through models or invent missing codes.
+
+## Troubleshooting
+
+| Problem | Check |
+|---|---|
+| GitHub shows 404 | Sign into the repository owner's account. The repository is Private. |
+| Integration is missing | Check the folder and manifest path, restart HA and inspect its logs. |
+| No IR device is listed | It must have an enabled Tuya Local remote entity and not already be bound here. |
+| A new AC does not appear | Use the automatic manager card above; a single-AC card shows only its specified entity. |
+| Temperature/humidity is missing | Check the linked sensor exists and has a numeric reading. Configure one AC to select sensors manually. Missing/ambiguous readings are not guessed. |
+| Limits are rejected | Use the profile's offered range and step, with minimum at or below maximum. |
+| Controls are disabled | If offline, check hub power/Wi-Fi and local connectivity. If status is unknown, open Settings and save the actual AC status. |
+| Card is missing | Refresh the browser after installation and confirm the card type. |
+| AC does not respond | Check transmitter placement and exact model compatibility. IR reception cannot be confirmed by software alone. |
+
+Only controls present in a profile are offered. Swing, sleep and timer are not supported in this preview. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
+'''
+
+brands=['# UAE brand coverage','',f'{len(offered)} selectable converted profiles across {len(counts)} source brands. All are experimental until tested on the intended AC.','', '| Brand | Selectable profiles | Catalog files reviewed |','|---|---:|---:|']
+for brand in sorted({r['brand'] for r in catalog}):
+    brands.append(f"| {brand} | {counts[brand]} | {sum(r['brand']==brand for r in catalog)} |")
+brands+=['','**O General:** a separate dropdown option offers the Fujitsu-family files above as candidates. This is not additional unique code coverage or confirmed O General compatibility. Select by exact AC/remote model and test. Never substitute General Electric or Super General files by name similarity.','', '**Other UAE-market brands:** Super General, Nikai, Aftron, York, SKM, Trane and Gibson are not offered because this pinned catalog does not provide verified matching model files for them. TCL/Bosch files were reviewed but none passed this converter. No compatibility is inferred from an OEM/rebadge guess. Capturing and validating the exact original remote would be needed for an unsupported unit.','', 'Exclusions include unsupported source formats, missing commands, ambiguous swing variants, invalid JSON, Fahrenheit ambiguity and timings outside the native Tuya encoding range. See [PROFILES.md](PROFILES.md).','', 'Coverage research:', '- [UAE retailer brand selection](https://uae.sharafdg.com/c/cooling_heating/air_conditioners/)', '- [UAE AC retailer brand catalog](https://theaccompany.ae/air-conditioners?brand=super-general)', '- [General/Fujitsu General UAE product catalog](https://www.generalww.com/shared/g-mea/pdf-gmea-ctlg-3mgu11-2301ea-01.pdf)', '- [SmartIR model files](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md)', '', 'Retail availability is not a popularity ranking or proof of IR compatibility. This release does not cover every AC sold in the UAE.','']
+
+for name,text in [('README.md',readme),('SETUP.md',setup),('BRANDS.md','\n'.join(brands))]:
+    (ROOT/name).write_text(text,encoding='utf-8')
+(ROOT/'SETUP-AR.md').write_text('# Setup guide\n\nRead the English [setup guide](SETUP.md).\n',encoding='utf-8')
+labels=['DAIKIN','SAMSUNG','LG','MITSUBISHI','GREE','MIDEA','CARRIER','HISENSE','PANASONIC','FUJITSU','TOSHIBA','HAIER','O GENERAL','SHARP','HITACHI','AUX']
+words=''.join(f'<text x="{35+(i%4)*320}" y="{48+(i//4)*62}" fill="white" opacity="0.13" font-size="{24 if len(s)>10 else 30}" font-weight="700">{escape(s)}</text>' for i,s in enumerate(labels))
+svg=f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Home Assistant IR Manager by Fuad Badran with AC brand names in the background"><defs><linearGradient id="bg"><stop stop-color="#0a2540"/><stop offset="1" stop-color="#106b87"/></linearGradient></defs><rect width="1280" height="300" rx="28" fill="url(#bg)"/><g font-family="Arial,sans-serif">{words}<rect x="55" y="93" width="1170" height="112" rx="18" fill="#092940" opacity="0.88"/><text x="80" y="140" fill="white" font-size="40" font-weight="700">Home Assistant IR Manager</text><text x="82" y="180" fill="#8cdded" font-size="25">by Fuad Badran · Local IR control for every room</text></g></svg>'''
+(ROOT/'docs').mkdir(exist_ok=True)
+(ROOT/'docs/brand-banner.svg').write_text(svg,encoding='utf-8')
