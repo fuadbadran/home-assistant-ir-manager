@@ -9,6 +9,7 @@ import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import math
+from daikin280_off import repair_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'custom_components/daikin_ir_manager/profiles'
@@ -154,7 +155,11 @@ def main():
             if not all(row['fans_by_mode'].values()):
                 raise ValueError('Mode has no complete commands')
             row['enabled'] = True
-            (OUT/f'{code_id}.json').write_text(json.dumps({'metadata': row, 'commands': commands}, indent=2)+'\n')
+            profile={'metadata':row,'commands':commands}
+            if code_id=='5126':
+                profile=repair_profile(profile)
+                row=profile['metadata']
+            (OUT/f'{code_id}.json').write_text(json.dumps(profile,indent=2)+'\n')
         except (ValueError, TypeError, KeyError) as err:
             row.update(enabled=False, reason=str(err))
         rows.append(row)

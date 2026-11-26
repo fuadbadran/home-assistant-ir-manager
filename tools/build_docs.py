@@ -12,7 +12,7 @@ catalog=json.loads((COMPONENT/'profiles/catalog.json').read_text())['profiles']
 offered=[r for r in catalog if r['enabled']]
 counts=Counter(r['brand'] for r in offered)
 badge='[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)'
-download=f'{BASE}/releases/download/v{version}/home-assistant-ir-manager-{version}.zip'
+download=f'{BASE}/archive/refs/heads/main.zip'
 
 readme=f'''# Home Assistant IR Manager by Fuad Badran
 
@@ -22,7 +22,7 @@ readme=f'''# Home Assistant IR Manager by Fuad Badran
 
 {badge}
 
-[**Download install ZIP · v{version}**]({download}) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Download current code · v{version}**]({download}) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
@@ -35,7 +35,7 @@ In standard dashboard storage mode, the UI resource is registered persistently. 
 ## Install once
 
 1. Add your IR hubs to **Tuya Local** first. Each needs an enabled, available `remote` entity.
-2. Sign into your GitHub account and download the **install ZIP** above.
+2. Sign into your GitHub account and download the **current code ZIP** above.
 3. Extract it and copy `custom_components/daikin_ir_manager` into `/config/custom_components/`. The final path must include `/config/custom_components/daikin_ir_manager/manifest.json`.
 4. Restart Home Assistant, then use **Add to Home Assistant** above or **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
 5. Follow [SETUP.md](SETUP.md) to name your AC, link sensors and add the manager card.
@@ -75,13 +75,25 @@ Commands are optimistic. IR does not report the actual AC power state. The last 
 
 For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. For toggle-power profiles such as Daikin 1102, a power transition or uncertain first command uses one power toggle. Repeated settings use a non-toggle frame. If the physical AC differs from the assumed state, power may invert instead of enforcing an absolute ON/OFF state. This is a protocol limitation; no software-only override can create a missing discrete power command.
 
-Room temperature/humidity come from linked sensors; target temperature is never used as ambient temperature. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR. Only user control commands transmit IR.
+Room temperature and humidity come from linked sensors. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR. Fast OFF also sends a follow-up frame to restore the thermostat clock.
+
+### OFF and Off timer on a Daikin BRC51D66
+
+The one-minute OFF behavior applies to every existing and newly added AC using file **1102**. The sequence was verified on the Daikin BRC51D66. Check compatibility before using file 1102 with a different thermostat model.
+
+The remote's **OFF** button and the standard Home Assistant climate OFF action schedule shutdown in about one minute using the native timer. Home Assistant temporarily changes the thermostat clock and sends a frame to restore the actual local time about 70 seconds later. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to cancel the shutdown before it runs or retry clock restoration if it is still pending. Other remote controls pause during restoration.
+
+Open **Off timer** to schedule a separate shutdown on the hour or half-hour. On a BRC51D66, the thermostat runs the schedule and Home Assistant records assumed OFF at the scheduled time. If this timer is already set, cancel it before using **OFF** for a one-minute shutdown.
+
+IR provides no confirmation that the thermostat received either frame or changed power. The profile still uses a power toggle for ON.
+
+Profiles with a separate OFF command use Home Assistant to send that command at the scheduled time. Their **OFF** button sends it immediately.
 
 ## Validation and limits
 
 Offline tests decode every offered payload, validate the complete exposed command matrix, check DAIKIN64 checksums and test concurrent commands, failures and independent rooms. The CI smoke test runs actual Home Assistant 2026.11.0 with simulated remotes: brand/model setup, naming/rename, stable entity IDs, two-brand isolation, immediate control without state setup, reload continuity, send routing and manager dashboard generation. See **Actions** for the result of the current commit.
 
-These tests do not confirm hardware reception. Only the original Daikin source Cool/24/Auto signal was physically confirmed in the earlier setup. Swing, sleep and timer controls are not offered. Some source dry/fan-only modes have fixed temperatures; see profile metadata. One IR hub should control one physical AC, and placement must avoid reaching another unit.
+The BRC51D66 OFF timer was tested with two thermostats receiving a shared signal. At the scheduled time the running unit stopped and the other stayed off. Other model profiles require their own hardware validation. Some source dry/fan-only modes have fixed temperatures; see profile metadata. Use one IR hub per unit for independent controls.
 
 ## Development and compatibility
 
@@ -110,8 +122,8 @@ setup=f'''# Setup: Home Assistant IR Manager by Fuad Badran
 ## 2. Download and install
 
 1. Sign into the GitHub account that owns this private repository.
-2. Open [Releases]({BASE}/releases/tag/v{version}), expand **Assets**, and download **home-assistant-ir-manager-{version}.zip**. Choose the install ZIP rather than an automatic Source code archive.
-3. Extract it on your computer. Using your normal Home Assistant file-access method, copy `custom_components/daikin_ir_manager` into `/config/custom_components/`.
+2. Download the [current code ZIP]({download}) from the existing repository.
+3. Extract it, open the outer `home-assistant-ir-manager-main` folder, and copy `custom_components/daikin_ir_manager` into `/config/custom_components/` using your normal Home Assistant file-access method.
 4. Confirm this exact file exists: `/config/custom_components/daikin_ir_manager/manifest.json`. Avoid an extra nested ZIP folder.
 5. Restart Home Assistant once and refresh the browser.
 6. Click **Add to Home Assistant** above, or use **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
@@ -161,9 +173,21 @@ After saving the setup, use ON/OFF, the large −/+ buttons, operating mode or t
 
 A temperature/fan request sends the selected operating settings immediately. Room temperature and humidity are actual linked sensor readings; AC power/mode are assumed because IR has no acknowledgement. Toggle-power profiles can invert the physical state when it differs from the assumed state; an absolute ON/OFF override cannot be guaranteed for those profiles.
 
+### Turn off a Daikin BRC51D66
+
+1. Select file **1102** when adding or configuring a compatible AC. All existing and future entries using this file get one-minute OFF automatically. The sequence was verified on the Daikin BRC51D66.
+2. Use **OFF** on the remote or Home Assistant's normal climate OFF action. The thermostat schedules shutdown in about one minute using a temporary clock setting. Home Assistant sends a clock restoration frame about 70 seconds later and resumes pending restoration after a restart.
+3. Check the thermostat's power and clock on the first test. **Cancel timer** is available during the countdown and clock restoration. IR provides no physical confirmation of the power state or clock.
+
+### Schedule a later shutdown
+
+1. Open **Off timer**, then choose **Next half-hour mark**, or select a time and press **Set timer**. Times use the Home Assistant time zone and end in `:00` or `:30`.
+2. For a BRC51D66, the thermostat runs the schedule locally. Check its timer indicator. For a profile with a separate OFF command, Home Assistant sends that command at the scheduled time.
+3. Use **Cancel timer** to clear the schedule. For a BRC51D66, cancel an existing schedule before pressing **OFF** for a one-minute shutdown.
+
 ## 6. Change an AC's settings
 
-The remote has one **Settings** link. It opens **Settings → Devices & services → Home Assistant IR Manager by Fuad Badran**. Choose the entry's **Configure** button to change AC name, brand/model, target limits or sensors. There are no status, synchronization or test controls on the remote or in the required setup flow.
+Open **Settings → Devices & services → Home Assistant IR Manager by Fuad Badran**. Choose the entry's **Configure** button to change AC name, brand/model, target limits or sensors.
 
 Changing the display name keeps the existing entity ID stable. Adding a new AC creates its entity and automatically adds it to the manager dashboard. Configuration changes do not send IR commands; use the normal remote controls to check the selected model on the physical AC.
 
@@ -177,11 +201,11 @@ Changing the display name keeps the existing entity ID stable. Adding a new AC c
 | A new AC does not appear | Use the automatic manager card above; a single-AC card shows only its specified entity. |
 | Temperature/humidity is missing | Check the linked sensor exists and has a numeric reading. Configure one AC to select sensors manually. Missing/ambiguous readings are not guessed. |
 | Limits are rejected | Use the profile's offered range and step, with minimum at or below maximum. |
-| Controls are disabled | Check hub power/Wi-Fi and local connectivity. No manual status setup is required. |
+| Controls are disabled | If fast OFF is finishing, wait for clock restoration or use Cancel timer. Otherwise, check hub power, Wi-Fi and local connectivity. |
 | Card is missing | Refresh the browser after installation and confirm the card type. |
 | AC does not respond | Check transmitter placement and exact model compatibility. IR reception cannot be confirmed by software alone. |
 
-Only controls present in a profile are offered. Swing, sleep and timer are not supported in this preview. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
+Available controls depend on the profile. A BRC51D66 configured with file 1102 can use the native timer. Profiles with a separate OFF command can schedule it through Home Assistant. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
 
 If you manage dashboard resources in YAML instead of standard storage mode, register `/local/home-assistant-ir-manager/remote-card.js` as a `module` resource once. Standard storage-mode installations register it automatically.
 '''

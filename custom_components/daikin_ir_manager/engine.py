@@ -67,7 +67,7 @@ class Controller:
                 if self.meta['power'] == 'toggle':
                     raw = raw['toggle' if transition or not old.known else 'normal']
                 elif not candidate.power:
-                    raw = self.profile['commands']['off']
+                    raw = self.profile.get('off_commands',{}).get(key,self.profile['commands']['off'])
                 # Persist uncertainty before IO, but never block a later manual
                 # request or automatically repeat a possibly delivered toggle.
                 self.state = replace(old, known=False)

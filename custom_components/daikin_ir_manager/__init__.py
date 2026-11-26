@@ -6,6 +6,7 @@ from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers.service import async_register_platform_entity_service
 from .const import DOMAIN, PLATFORMS, VERSION
 
 CONFIG_SCHEMA=cv.config_entry_only_config_schema(DOMAIN)
@@ -39,6 +40,14 @@ async def async_setup(hass, config):
             'cards':[{'type':'custom:daikin-ir-manager'}]
         }]}}
     hass.services.async_register(DOMAIN,'dashboard',dashboard,schema=vol.Schema({}),supports_response=SupportsResponse.ONLY)
+    async_register_platform_entity_service(
+        hass, DOMAIN, 'set_off_timer', entity_domain='climate',
+        schema={vol.Optional('time'): cv.time}, func='async_set_off_timer',
+    )
+    async_register_platform_entity_service(
+        hass, DOMAIN, 'cancel_off_timer', entity_domain='climate',
+        schema={}, func='async_cancel_off_timer',
+    )
     return True
 
 async def async_setup_entry(hass,entry):

@@ -6,7 +6,7 @@
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Download install ZIP · v0.2.5**](https://github.com/fuadbadran/home-assistant-ir-manager/releases/download/v0.2.5/home-assistant-ir-manager-0.2.5.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Download current code · v0.2.7**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
@@ -19,7 +19,7 @@ In standard dashboard storage mode, the UI resource is registered persistently. 
 ## Install once
 
 1. Add your IR hubs to **Tuya Local** first. Each needs an enabled, available `remote` entity.
-2. Sign into your GitHub account and download the **install ZIP** above.
+2. Sign into your GitHub account and download the **current code ZIP** above.
 3. Extract it and copy `custom_components/daikin_ir_manager` into `/config/custom_components/`. The final path must include `/config/custom_components/daikin_ir_manager/manifest.json`.
 4. Restart Home Assistant, then use **Add to Home Assistant** above or **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
 5. Follow [SETUP.md](SETUP.md) to name your AC, link sensors and add the manager card.
@@ -59,13 +59,25 @@ Commands are optimistic. IR does not report the actual AC power state. The last 
 
 For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. For toggle-power profiles such as Daikin 1102, a power transition or uncertain first command uses one power toggle. Repeated settings use a non-toggle frame. If the physical AC differs from the assumed state, power may invert instead of enforcing an absolute ON/OFF state. This is a protocol limitation; no software-only override can create a missing discrete power command.
 
-Room temperature/humidity come from linked sensors; target temperature is never used as ambient temperature. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR. Only user control commands transmit IR.
+Room temperature and humidity come from linked sensors. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR. Fast OFF also sends a follow-up frame to restore the thermostat clock.
+
+### OFF and Off timer on a Daikin BRC51D66
+
+The one-minute OFF behavior applies to every existing and newly added AC using file **1102**. The sequence was verified on the Daikin BRC51D66. Check compatibility before using file 1102 with a different thermostat model.
+
+The remote's **OFF** button and the standard Home Assistant climate OFF action schedule shutdown in about one minute using the native timer. Home Assistant temporarily changes the thermostat clock and sends a frame to restore the actual local time about 70 seconds later. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to cancel the shutdown before it runs or retry clock restoration if it is still pending. Other remote controls pause during restoration.
+
+Open **Off timer** to schedule a separate shutdown on the hour or half-hour. On a BRC51D66, the thermostat runs the schedule and Home Assistant records assumed OFF at the scheduled time. If this timer is already set, cancel it before using **OFF** for a one-minute shutdown.
+
+IR provides no confirmation that the thermostat received either frame or changed power. The profile still uses a power toggle for ON.
+
+Profiles with a separate OFF command use Home Assistant to send that command at the scheduled time. Their **OFF** button sends it immediately.
 
 ## Validation and limits
 
 Offline tests decode every offered payload, validate the complete exposed command matrix, check DAIKIN64 checksums and test concurrent commands, failures and independent rooms. The CI smoke test runs actual Home Assistant 2026.11.0 with simulated remotes: brand/model setup, naming/rename, stable entity IDs, two-brand isolation, immediate control without state setup, reload continuity, send routing and manager dashboard generation. See **Actions** for the result of the current commit.
 
-These tests do not confirm hardware reception. Only the original Daikin source Cool/24/Auto signal was physically confirmed in the earlier setup. Swing, sleep and timer controls are not offered. Some source dry/fan-only modes have fixed temperatures; see profile metadata. One IR hub should control one physical AC, and placement must avoid reaching another unit.
+The BRC51D66 OFF timer was tested with two thermostats receiving a shared signal. At the scheduled time the running unit stopped and the other stayed off. Other model profiles require their own hardware validation. Some source dry/fan-only modes have fixed temperatures; see profile metadata. Use one IR hub per unit for independent controls.
 
 ## Development and compatibility
 

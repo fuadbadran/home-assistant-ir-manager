@@ -1,3 +1,23 @@
 dashboard:
   name: Generate remotes dashboard
   description: Return an automatic dashboard for Home Assistant IR Manager by Fuad Badran. Does not modify existing dashboards.
+set_off_timer:
+  name: Set AC OFF timer
+  description: Schedule shutdown for a supported AC on the hour or half-hour in Home Assistant's time zone.
+  target:
+    entity:
+      integration: daikin_ir_manager
+      domain: climate
+  fields:
+    time:
+      name: OFF time
+      description: Leave empty for the next hour or half-hour.
+      selector:
+        time:
+cancel_off_timer:
+  name: Cancel AC OFF timer
+  description: Clear the scheduled shutdown for a supported AC. For a BRC51D66, this also restores the clock when needed.
+  target:
+    entity:
+      integration: daikin_ir_manager
+      domain: climate
