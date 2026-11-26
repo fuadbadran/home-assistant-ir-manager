@@ -41,21 +41,27 @@ class DaikinIRRemote extends HTMLElement {
       #modes{flex-wrap:wrap}#modes button{flex:1 0 25%;font-size:12px}.room{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.room>div{background:#f6f9fb;border-radius:14px;padding:12px 5px;text-align:center}.sensorLabel{display:block;font-size:12px;color:#60768a;margin-bottom:6px}.room strong{display:block;font-size:24px;line-height:1.2;font-weight:700;white-space:nowrap}.note{text-align:center;font-size:11px;color:#74879a;margin:15px 0 0}#error{font-size:12px;color:#b42318;white-space:pre-wrap}.tempButton{font-size:42px;font-weight:500;line-height:1;min-height:72px}.fanControl{margin-top:12px;background:#f0f4f8;border-radius:18px;padding:10px;text-align:center}.fanLabel{display:block;font-size:11px;color:#60768a;letter-spacing:1px}#fan{width:100%;min-height:42px;background:transparent;color:#183b54;border:0;font-size:22px;font-weight:700;text-align:center;cursor:pointer}#fan:disabled{opacity:.45;cursor:default}
       form{border-top:1px solid #dbe5ed;margin-top:16px;padding-top:12px}label{display:block;font-size:12px;margin:10px 0}select,input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #c7d5e1;border-radius:8px;background:white;color:#183b54}.hidden{display:none}
       .fanPicker summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;font-size:22px;font-weight:700;border-radius:12px}.fanPicker summary::-webkit-details-marker{display:none}.fanPicker summary:after{content:'⌄';font-size:18px;color:#60768a}.fanPicker[open] summary{background:#e4f4fd}.fanMenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}.fanMenu button{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:12px;padding:8px 12px;text-align:left;background:#fff;font-size:13px}.fanMenu .fanIcon{flex:0 0 30px;width:30px}.fanIcon>svg{display:block;width:28px;height:28px;fill:currentColor}.fanMenu .fanIcon>svg{width:24px;height:24px}.fanGlyphs{display:flex;align-items:center;justify-content:center;gap:1px;width:100%}.fanGlyphs svg{width:22px;height:22px;fill:currentColor;flex-shrink:0}.fanMenu .fanGlyphs svg{width:24px;height:24px}.fanGlyphs .partial{opacity:.35}.fanHub{fill:#f0f4f8;stroke:currentColor;stroke-width:1.5}.fanAuto{fill:currentColor;font:bold 8px Arial}.fanMenu button>span:last-child{min-width:0;overflow-wrap:anywhere}.fanMenu button{gap:5px;padding:8px}.fanIcon{font-size:26px;color:#1683b1;width:28px;text-align:center}.fanMenu button.active:after{content:'✓';margin-left:auto;color:#1683b1}.fanPicker summary:focus-visible,.fanMenu button:focus-visible{outline:3px solid #1683b1;outline-offset:2px}
-      .offTimer{margin-top:12px;background:#f0f4f8;border-radius:18px;padding:0 12px}
+      .offTimer,.powerTimer{margin-top:12px;background:#f0f4f8;border-radius:18px;padding:0 12px}
+      .powerTimer{background:#e4f4fd;padding:9px 12px}
+      .powerTimer p{margin:4px 0 8px;font-size:14px;font-weight:700}
       .offTimer summary{cursor:pointer;min-height:48px;line-height:48px;font-size:14px;font-weight:700}
       .offTimerStatus{float:right;color:#60768a;font-size:12px;font-weight:600}
       .timerControls{display:grid;gap:8px;padding-bottom:12px}
       .timerTime{display:flex;align-items:end;gap:8px}
       .timerTime label{flex:1;min-width:0;margin:0}
       .timerTime select{display:block;min-height:44px;margin-top:4px}
-      .timerControls button{min-height:44px;border-radius:12px;background:#fff;padding:0 10px}
-      .timerControls button:focus-visible,.offTimer summary:focus-visible{outline:3px solid #1683b1;outline-offset:2px}
+      .timerControls button,.powerTimer button{min-height:44px;border-radius:12px;background:#fff;padding:0 10px}
+      .timerControls button:focus-visible,.powerTimer button:focus-visible,.offTimer summary:focus-visible{outline:3px solid #1683b1;outline-offset:2px}
 
     </style><div class="remote"><header><h3 id="name"></h3><span id="status"></span></header>
       <div class="display"><div id="target"></div><span class="caption" id="unit"></span></div>
       <div class="room"><div><span class="sensorLabel">Room temperature</span><strong id="temperature"></strong></div><div><span class="sensorLabel">Humidity</span><strong id="humidity"></strong></div></div>
       <div class="row"><button class="tempButton" id="cooler" aria-label="Decrease temperature">−</button><button class="tempButton" id="warmer" aria-label="Increase temperature">+</button></div>
       <div class="row"><button id="on">ON</button><button id="off">OFF</button></div>
+      <section class="powerTimer" id="powerTimer" aria-label="Power timer" hidden>
+        <p id="powerTimerStatus" role="status"></p>
+        <button type="button" id="powerTimerCancel">Cancel timer</button>
+      </section>
       <div class="row" id="modes"></div><div class="fanControl"><span class="fanLabel">FAN SPEED</span><details class="fanPicker" id="fanPicker"><summary id="fan" aria-label="Fan speed"><span class="fanIcon" id="fanIcon"></span><span id="fanValue"></span></summary><div class="fanMenu" id="fanMenu" role="group" aria-label="Choose fan speed"></div></details></div>
       <details class="offTimer" id="offTimer" hidden>
         <summary>Off timer <span class="offTimerStatus" id="offTimerStatus" role="status"></span></summary>
@@ -81,47 +87,57 @@ class DaikinIRRemote extends HTMLElement {
     const el=id=>this.shadowRoot.getElementById(id);
     el('cooler').onclick=()=>this.adjust(-1);el('warmer').onclick=()=>this.adjust(1);
     el('on').onclick=()=>this.call('climate','turn_on');
-    el('off').onclick=()=>{
-      if(this.state?.attributes.fast_off_supported===true)el('offTimer').open=true;
-      return this.call('climate','turn_off');
-    };
+    el('off').onclick=()=>this.call('climate','turn_off');
     el('fanPicker').addEventListener('keydown',event=>{if(event.key==='Escape'){el('fanPicker').open=false;el('fan').focus();}});
     el('offTimerNext').onclick=()=>this.call('daikin_ir_manager','set_off_timer');
-    el('offTimerTime').onchange=()=>this.updateOffTimer();
+    el('offTimerTime').onchange=()=>this.updateTimers();
     el('offTimerSet').onclick=()=>{
       const time=el('offTimerTime').value;
       if(time)this.call('daikin_ir_manager','set_off_timer',{time});
     };
-    el('offTimerCancel').onclick=()=>this.call('daikin_ir_manager','cancel_off_timer');
+    const cancelTimer=()=>this.call('daikin_ir_manager','cancel_off_timer');
+    el('offTimerCancel').onclick=cancelTimer;
+    el('powerTimerCancel').onclick=cancelTimer;
     if(this._hass)this.update();
   }
   set hass(hass){this._hass=hass;if(this.config)this.update();}
-  connectedCallback(){if(this.config&&this._hass)this.updateOffTimer();}
-  disconnectedCallback(){clearTimeout(this.offTimerExpiry);}
-  getCardSize(){return this.state?.attributes.off_timer_supported?8:7;}
+  connectedCallback(){if(this.config&&this._hass)this.updateTimers();}
+  disconnectedCallback(){clearTimeout(this.timerExpiry);}
+  getCardSize(){return 7+Number(this.state?.attributes.off_timer_supported===true)+Number(Boolean(this.pendingPower));}
+  get pendingPower(){
+    const attrs=this.state?.attributes;
+    if(attrs?.fast_on_pending===true)return 'on';
+    if(attrs?.fast_off_pending===true)return 'off';
+    return undefined;
+  }
   static getStubConfig(hass){const entity=Object.keys(hass.states).find(e=>e.startsWith('climate.')&&hass.states[e].attributes.remote_entity);return {entity:entity||'climate.choose_your_daikin'};}
   update(){
     const el=id=>this.shadowRoot.getElementById(id);this.state=this._hass.states[this.config.entity];
-    this.updateOffTimer();
+    this.updateTimers();
     if(!this.state){el('name').textContent='Climate entity not found';this.shadowRoot.querySelectorAll('button').forEach(b=>b.disabled=true);return;}
     const s=this.state,a=s.attributes,unit=a.temperature_unit||'°C';
     const ready=s.state!=='unavailable';
-    const locked=!ready||Boolean(this.busy)||a.fast_off_pending===true;
+    const powerLocked=!ready||Boolean(this.busy);
+    const locked=powerLocked||Boolean(this.pendingPower);
     el('name').textContent=this.config.name||a.friendly_name||'AC';el('status').textContent=s.state==='unknown'?'READY':s.state.toUpperCase();
     el('target').textContent=Number.isFinite(a.temperature)?`${a.temperature}°`:'—';el('unit').textContent=`Target temperature · ${unit}`;
     el('temperature').textContent=Number.isFinite(a.current_temperature)?a.current_temperature+' '+unit:'—';
     el('humidity').textContent=Number.isFinite(a.current_humidity)?a.current_humidity+'%':'—';
     if (!ready) {
       el('note').textContent = 'IR device offline. Check its power and Wi-Fi.';
-    } else if (a.fast_off_pending === true) {
-      el('note').textContent = 'Controls resume when the thermostat clock is restored.';
+    } else if (this.pendingPower) {
+      el('note').textContent = 'Temperature, mode and fan controls resume after the power timer.';
+    } else if (a.fast_on_supported === true && a.fast_off_supported === true) {
+      el('note').textContent = 'ON and OFF take about one minute.';
     } else if (a.fast_off_supported === true) {
       el('note').textContent = 'OFF schedules shutdown in about one minute.';
     } else {
       el('note').textContent = a.power_command_type === 'toggle'
         ? 'Assumed state · Toggle-power model' : 'Assumed IR state · Direct control';
     }
-    for(const id of ['cooler','warmer','on','off','fan'])el(id).disabled=locked;
+    el('on').disabled=powerLocked;
+    el('off').disabled=powerLocked;
+    for(const id of ['cooler','warmer','fan'])el(id).disabled=locked;
     el('on').classList.toggle('active',ready&&!['off','unknown'].includes(s.state));el('off').classList.toggle('active',ready&&s.state==='off');
     const speeds=fanOptions(a.fan_modes||[]),speedSignature=JSON.stringify(speeds);
     if(this.speedSignature!==speedSignature){this.speedSignature=speedSignature;el('fanMenu').replaceChildren();for(const speed of speeds){const option=document.createElement('button');option.type='button';option.dataset.value=speed.value;const icon=document.createElement('span');icon.className='fanIcon';icon.setAttribute('aria-hidden','true');icon.appendChild(fanSymbol(speed.label));const name=document.createElement('span');name.textContent=speed.label;option.append(icon,name);option.onclick=()=>{el('fanPicker').open=false;el('fan').focus();this.call('climate','set_fan_mode',{fan_mode:speed.value});};el('fanMenu').appendChild(option);}}
@@ -131,30 +147,40 @@ class DaikinIRRemote extends HTMLElement {
     const modeOrder=['cool','dry','fan_only','heat','heat_cool','auto'];
     el('modes').replaceChildren();for(const mode of (a.hvac_modes||[]).filter(m=>m!=='off').sort((a,b)=>modeOrder.indexOf(a)-modeOrder.indexOf(b))){const b=document.createElement('button');b.textContent=mode==='fan_only'?'FAN':mode.replaceAll('_',' ').toUpperCase();b.disabled=locked;b.classList.toggle('active',s.state===mode);b.onclick=()=>this.call('climate','set_hvac_mode',{hvac_mode:mode});el('modes').appendChild(b);}
   }
-  updateOffTimer(){
-    clearTimeout(this.offTimerExpiry);
+  updateTimers(){
+    clearTimeout(this.timerExpiry);
     const el=id=>this.shadowRoot.getElementById(id);
     const attrs=this.state?.attributes;
-    const fastPending=attrs?.fast_off_pending===true;
-    el('offTimer').hidden=attrs?.off_timer_supported!==true&&!fastPending;
+    const pending=this.pendingPower;
+    const offline=this.state?.state==='unavailable';
+    el('powerTimer').hidden=!pending;
+    el('offTimer').hidden=attrs?.off_timer_supported!==true;
+    if(pending){
+      const due=Date.parse(pending==='on'?attrs.on_timer_at:attrs.off_timer_at);
+      const remaining=due-Date.now();
+      let status=`Turning ${pending} in about one minute`;
+      if(Number.isFinite(due)&&remaining<=0)status='Restoring thermostat clock…';
+      if(el('powerTimerStatus').textContent!==status)el('powerTimerStatus').textContent=status;
+      el('powerTimerCancel').disabled=offline||Boolean(this.busy);
+      if(remaining>0&&this.isConnected){
+        this.timerExpiry=setTimeout(()=>this.updateTimers(),remaining);
+      }
+    }
     if(el('offTimer').hidden)return;
 
-    const expiry=Date.parse(attrs.off_timer_at);
+    const expiry=pending?NaN:Date.parse(attrs.off_timer_at);
     const remaining=expiry-Date.now();
     const active=remaining>0;
     const scheduled=Number.isFinite(expiry);
-    const offline=this.state.state==='unavailable';
-    const scheduleDisabled=offline||Boolean(this.busy)||fastPending;
+    const scheduleDisabled=offline||Boolean(this.busy)||Boolean(pending);
     const time=el('offTimerTime');
     el('offTimerNext').disabled=scheduleDisabled;
     time.disabled=scheduleDisabled;
     el('offTimerSet').disabled=scheduleDisabled||!time.value;
-    el('offTimerCancel').disabled=Boolean(this.busy)||(offline&&(attrs.fast_off_supported===true||fastPending));
-    el('offTimerCancel').hidden=!scheduled&&!fastPending;
+    el('offTimerCancel').disabled=Boolean(this.busy)||(offline&&attrs.fast_off_supported===true);
+    el('offTimerCancel').hidden=!scheduled;
     let status='';
-    if(fastPending){
-      status=active?'Fast OFF scheduled':'Restoring clock…';
-    }else if(active){
+    if(active){
       status=new Intl.DateTimeFormat('en-GB',{
         timeZone:this._hass.config?.time_zone,
         weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
@@ -164,7 +190,7 @@ class DaikinIRRemote extends HTMLElement {
     }
     el('offTimerStatus').textContent=status;
     if(active&&this.isConnected){
-      this.offTimerExpiry=setTimeout(()=>this.updateOffTimer(),remaining);
+      this.timerExpiry=setTimeout(()=>this.updateTimers(),remaining);
     }
   }
   adjust(direction){const a=this.state.attributes;const target=Math.max(a.min_temp,Math.min(a.max_temp,a.temperature+direction*(a.target_temp_step||1)));return this.call('climate','set_temperature',{temperature:target});}

@@ -6,7 +6,7 @@
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Download current code · v0.2.7**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Download current code · v0.2.8**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
@@ -57,19 +57,19 @@ Choose a brand/model, name the AC and save. Controls are available immediately, 
 
 Commands are optimistic. IR does not report the actual AC power state. The last assumed settings are restored after restart, but never presented as measured feedback. A temperature or fan request sends the selected operating settings immediately, even if the previous assumed state was OFF. Repeating a request resends its settings. Failures are reported without automatic retries; the next manual request is allowed.
 
-For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. For toggle-power profiles such as Daikin 1102, a power transition or uncertain first command uses one power toggle. Repeated settings use a non-toggle frame. If the physical AC differs from the assumed state, power may invert instead of enforcing an absolute ON/OFF state. This is a protocol limitation; no software-only override can create a missing discrete power command.
+For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. Daikin 1102 uses native power timers for ON and OFF. Other toggle-power profiles use a power toggle for a transition or uncertain first command and a non-toggle frame for repeated settings. A toggle can invert power when the physical AC differs from the assumed state.
 
-Room temperature and humidity come from linked sensors. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR. Fast OFF also sends a follow-up frame to restore the thermostat clock.
+Room temperature and humidity come from linked sensors. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR.
 
-### OFF and Off timer on a Daikin BRC51D66
+### One-minute ON and OFF with Daikin 1102
 
-The one-minute OFF behavior applies to every existing and newly added AC using file **1102**. The sequence was verified on the Daikin BRC51D66. Check compatibility before using file 1102 with a different thermostat model.
+One-minute ON and OFF apply to every existing and newly added AC using file **1102**. The OFF sequence was verified on a Daikin BRC51D66. ON still needs on-site verification. Check compatibility before using file 1102 with a different thermostat model.
 
-The remote's **OFF** button and the standard Home Assistant climate OFF action schedule shutdown in about one minute using the native timer. Home Assistant temporarily changes the thermostat clock. About 61 seconds after sending OFF, Home Assistant records assumed OFF and sends the actual local time to restore the clock. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to cancel the shutdown before it runs or retry clock restoration if it is still pending. Other remote controls pause during restoration.
+Use **ON** or **OFF** on the remote or the standard Home Assistant climate actions. The thermostat schedules the requested state in about one minute, including when Home Assistant already shows that state. The remote displays the pending request. Home Assistant temporarily changes the thermostat clock to schedule the action, then records the assumed power state and starts restoring the actual local time about 61 seconds after sending the request. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to clear the pending action and restore the clock. Temperature, mode and fan controls pause until this process finishes.
 
-Open **Off timer** to schedule a separate shutdown on the hour or half-hour. On a BRC51D66, the thermostat runs the schedule and Home Assistant records assumed OFF at the scheduled time. If this timer is already set, cancel it before using **OFF** for a one-minute shutdown.
+Open **Off timer** to schedule a separate shutdown on the hour or half-hour. On a BRC51D66, the thermostat runs the schedule and Home Assistant records assumed OFF at the scheduled time. Pressing **ON** or **OFF** replaces a scheduled shutdown or a pending opposite power action. Repeating the same pending action keeps its countdown.
 
-IR provides no confirmation that the thermostat received either frame or changed power. The profile still uses a power toggle for ON.
+IR provides no confirmation that the thermostat received the frames or changed power.
 
 Profiles with a separate OFF command use Home Assistant to send that command at the scheduled time. Their **OFF** button sends it immediately.
 

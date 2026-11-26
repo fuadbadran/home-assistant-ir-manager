@@ -63,17 +63,17 @@ After saving the setup, use ON/OFF, the large −/+ buttons, operating mode or t
 
 A temperature/fan request sends the selected operating settings immediately. Room temperature and humidity are actual linked sensor readings; AC power/mode are assumed because IR has no acknowledgement. Toggle-power profiles can invert the physical state when it differs from the assumed state; an absolute ON/OFF override cannot be guaranteed for those profiles.
 
-### Turn off a Daikin BRC51D66
+### Turn a Daikin 1102 AC on or off
 
-1. Select file **1102** when adding or configuring a compatible AC. All existing and future entries using this file get one-minute OFF automatically. The sequence was verified on the Daikin BRC51D66.
-2. Use **OFF** on the remote or Home Assistant's normal climate OFF action. The thermostat schedules shutdown in about one minute using a temporary clock setting. About 61 seconds after sending OFF, Home Assistant records assumed OFF and sends the actual local time. It resumes pending restoration after a restart.
-3. Check the thermostat's power and clock on the first test. **Cancel timer** is available during the countdown and clock restoration. IR provides no physical confirmation of the power state or clock.
+1. Select file **1102** when adding or configuring a compatible AC. Existing and new entries using this file get one-minute ON and OFF automatically. The OFF sequence was verified on the Daikin BRC51D66. ON still needs on-site verification.
+2. Use **ON** or **OFF** on the remote or Home Assistant's standard climate actions. The power timer appears on the remote when the request is pending. Home Assistant records the assumed power state and starts restoring the thermostat clock about 61 seconds after sending the request. It resumes pending restoration after a restart.
+3. Check the thermostat's power and clock on the first test. Select **Cancel timer** in the power timer panel to cancel the countdown and restore the clock. If the timer has already run, cancellation restores the clock. IR provides no physical confirmation of the power state or clock.
 
 ### Schedule a later shutdown
 
 1. Open **Off timer**, then choose **Next half-hour mark**, or select a time and press **Set timer**. Times use the Home Assistant time zone and end in `:00` or `:30`.
 2. For a BRC51D66, the thermostat runs the schedule locally. Check its timer indicator. For a profile with a separate OFF command, Home Assistant sends that command at the scheduled time.
-3. Use **Cancel timer** to clear the schedule. For a BRC51D66, cancel an existing schedule before pressing **OFF** for a one-minute shutdown.
+3. Use **Cancel timer** to clear the schedule. On a BRC51D66, pressing **ON** or **OFF** replaces the schedule with the one-minute power action.
 
 ## 6. Change an AC's settings
 
@@ -91,7 +91,7 @@ Changing the display name keeps the existing entity ID stable. Adding a new AC c
 | A new AC does not appear | Use the automatic manager card above; a single-AC card shows only its specified entity. |
 | Temperature/humidity is missing | Check the linked sensor exists and has a numeric reading. Configure one AC to select sensors manually. Missing/ambiguous readings are not guessed. |
 | Limits are rejected | Use the profile's offered range and step, with minimum at or below maximum. |
-| Controls are disabled | If fast OFF is finishing, wait for clock restoration or use Cancel timer. Otherwise, check hub power, Wi-Fi and local connectivity. |
+| Controls are disabled | If a power timer is pending, wait for clock restoration or use Cancel timer. Otherwise, check hub power, Wi-Fi and local connectivity. |
 | Card is missing | Refresh the browser after installation and confirm the card type. |
 | AC does not respond | Check transmitter placement and exact model compatibility. IR reception cannot be confirmed by software alone. |
 

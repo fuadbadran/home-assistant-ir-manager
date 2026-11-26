@@ -12,7 +12,6 @@ import logging
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import entity_registry as er
 from homeassistant import loader
@@ -33,18 +32,19 @@ def decode_daikin64(command):
     )
 
 
-def assert_daikin64_off_timer(command, scheduled_time):
+def assert_daikin64_timer(command, scheduled_time, *, power_on=False):
     frame = decode_daikin64(command)
     checksum = sum((byte >> 4) + (byte & 0xF) for byte in frame[:7]) + (frame[7] & 0xF)
     assert frame[7] >> 4 == checksum & 0xF, 'The DAIKIN64 checksum must match'
-    assert frame[7] & 0x08 == 0, 'The OFF timer must not send a power toggle'
-    assert frame[4] & 0x80 == 0, 'The OFF timer must not enable the ON timer'
+    assert frame[7] & 0x08 == 0, 'A native timer must not send a power toggle'
+    timer, other = (4, 5) if power_on else (5, 4)
+    assert frame[other] & 0x80 == 0, 'The other timer must stay disabled'
     if scheduled_time is None:
-        assert frame[5] & 0x80 == 0, 'The timer must be disabled on cancellation'
+        assert frame[timer] & 0x80 == 0, 'The timer must be disabled on cancellation'
     else:
         hours_bcd = (scheduled_time.hour // 10) * 16 + scheduled_time.hour % 10
         expected = 0x80 | hours_bcd | (0x40 if scheduled_time.minute == 30 else 0)
-        assert frame[5] == expected
+        assert frame[timer] == expected
     return frame
 
 async def main():
@@ -84,6 +84,7 @@ async def main():
             assert state.attributes['min_temp']==18 and state.attributes['max_temp']==28
             assert state.attributes['friendly_name']=='CI Room 1'
             assert state.attributes['fast_off_supported'] is True
+            assert state.attributes['fast_on_supported'] is True
             # Renaming through entry options updates the title and entity name,
             # while preserving the registry ID and stable climate entity ID.
             options=await hass.config_entries.options.async_init(result['result'].entry_id)
@@ -106,9 +107,9 @@ async def main():
             assert not hass.services.has_service('daikin_ir_manager','test_profile')
             await hass.services.async_call('climate','set_temperature',{'entity_id':climate,'temperature':25},blocking=True)
             assert len(sent)==1 and hass.states.get(climate).state=='cool',sent
-            await hass.services.async_call('climate','turn_on',{'entity_id':climate},blocking=True)
-            assert len(sent)==2 and sent[0]['entity_id']==remote.entity_id,sent
-            assert sent[0]['command'].startswith('b64:')
+            await hass.services.async_call('climate','set_temperature',{'entity_id':climate,'temperature':26},blocking=True)
+            assert len(sent)==2 and all(call['entity_id']==remote.entity_id for call in sent),sent
+            assert decode_daikin64(sent[-1]['command'])[7] & 0x08 == 0
             # Entry reload restores the assumed state and remains directly usable.
             await hass.config_entries.async_reload(result['result'].entry_id)
             await hass.async_block_till_done()
@@ -164,7 +165,7 @@ async def main():
                 blocking=True,
             )
             assert len(sent) == 4 and sent[-1]['entity_id'] == remote.entity_id
-            assert_daikin64_off_timer(sent[-1]['command'], target)
+            assert_daikin64_timer(sent[-1]['command'], target)
             scheduled = hass.states.get(climate).attributes['off_timer_at']
             assert datetime.fromisoformat(scheduled) == target
             assert hass.states.get(climate).state == 'cool', 'Scheduling must not change HVAC mode'
@@ -181,14 +182,14 @@ async def main():
                 previous = len(sent)
                 await hass.services.async_call('climate', action, {'entity_id': climate, **data}, blocking=True)
                 assert len(sent) == previous + 1 and sent[-1]['entity_id'] == remote.entity_id
-                assert_daikin64_off_timer(sent[-1]['command'], target)
+                assert_daikin64_timer(sent[-1]['command'], target)
                 assert hass.states.get(climate).attributes['off_timer_at'] == scheduled
 
             await hass.services.async_call(
                 'daikin_ir_manager', 'cancel_off_timer', {'entity_id': climate}, blocking=True,
             )
             assert len(sent) == 7 and sent[-1]['entity_id'] == remote.entity_id
-            assert_daikin64_off_timer(sent[-1]['command'], None)
+            assert_daikin64_timer(sent[-1]['command'], None)
             assert hass.states.get(climate).attributes.get('off_timer_at') is None
             assert hass.states.get(climate).state == 'cool', 'Cancelling must not change HVAC mode'
 
@@ -201,7 +202,7 @@ async def main():
                 )
                 assert len(sent) == 8 and sent[-1]['entity_id'] == remote.entity_id
                 expires_at = datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at'])
-                assert_daikin64_off_timer(sent[-1]['command'], dt_util.as_local(expires_at))
+                assert_daikin64_timer(sent[-1]['command'], dt_util.as_local(expires_at))
                 _, expire, scheduled_at = track_timer.call_args.args
                 assert scheduled_at == expires_at
                 with (
@@ -218,19 +219,14 @@ async def main():
                 assert expired.attributes['state_is_assumed'] is True
                 assert expired.attributes.get('off_timer_at') is None
 
-            await hass.services.async_call('climate', 'turn_on', {'entity_id': climate}, blocking=True)
-            assert len(sent) == 9 and sent[-1]['entity_id'] == remote.entity_id
-            turned_on = decode_daikin64(sent[-1]['command'])
-            assert turned_on[7] & 0x08, 'The first ON after expiry must toggle from the assumed OFF state'
-            assert turned_on[4] & 0x80 == 0 and turned_on[5] & 0x80 == 0
-            assert hass.states.get(climate).state == 'cool'
-
-            # Fast OFF temporarily sets the thermostat clock and restores the
-            # actual clock only after the native timer has had time to fire.
+            # Standard ON and OFF schedule the native thermostat timer using a
+            # temporary clock. Home Assistant restores the clock at +61 s.
             assert hass.states.get(climate).attributes['fast_off_supported'] is True
+            assert hass.states.get(climate).attributes['fast_on_supported'] is True
             assert not lg_climate.attributes.get('fast_off_supported')
+            assert not lg_climate.attributes.get('fast_on_supported')
             assert not hass.services.has_service('daikin_ir_manager', 'fast_off')
-            assert len(sent) == 9
+            assert len(sent) == 8
 
             start = dt_util.now().replace(hour=17, minute=23, second=12, microsecond=0)
             simulated_now = start
@@ -251,10 +247,105 @@ async def main():
                     await hass.async_block_till_done()
 
                 await hass.services.async_call(
-                    'climate', 'turn_off', {'entity_id': climate}, blocking=True,
+                    'daikin_ir_manager', 'set_off_timer',
+                    {'entity_id': climate, 'time': '18:00'}, blocking=True,
+                )
+                manual = hass.states.get(climate)
+                assert datetime.fromisoformat(manual.attributes['off_timer_at']).hour == 18
+                assert len(sent) == 9 and sent[-1]['entity_id'] == remote.entity_id
+                assert_daikin64_timer(sent[-1]['command'], time(18))
+
+                await hass.services.async_call(
+                    'climate', 'turn_on', {'entity_id': climate}, blocking=True,
                 )
                 assert len(sent) == 10 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_off_timer(sent[-1]['command'], time(1))
+                frame = assert_daikin64_timer(sent[-1]['command'], time(1), power_on=True)
+                assert frame[2:4] == bytes.fromhex('59 00')
+                state = hass.states.get(climate)
+                assert state.state == 'off' and state.attributes['fast_on_pending']
+                assert not state.attributes.get('fast_off_pending')
+                assert datetime.fromisoformat(state.attributes['on_timer_at']) == feedback_at
+                assert state.attributes.get('off_timer_at') is None
+
+                simulated_now = start + timedelta(seconds=15)
+                await hass.services.async_call(
+                    'climate', 'set_hvac_mode', {'entity_id': climate, 'hvac_mode': 'cool'},
+                    blocking=True,
+                )
+                assert len(sent) == 10, 'A repeated ON with the same settings must not rearm the thermostat'
+                assert datetime.fromisoformat(hass.states.get(climate).attributes['on_timer_at']) == feedback_at
+
+                await hass.services.async_call(
+                    'climate', 'turn_off', {'entity_id': climate}, blocking=True,
+                )
+                assert len(sent) == 11 and sent[-1]['entity_id'] == remote.entity_id
+                frame = assert_daikin64_timer(sent[-1]['command'], time(1))
+                assert frame[2:4] == bytes.fromhex('59 00')
+                replacement_due = simulated_now + timedelta(seconds=61)
+                state = hass.states.get(climate)
+                assert state.state == 'off' and state.attributes['fast_off_pending']
+                assert state.attributes.get('on_timer_at') is None
+                assert not state.attributes.get('fast_on_pending')
+                assert datetime.fromisoformat(state.attributes['off_timer_at']) == replacement_due
+
+                # A callback already in flight for the superseded ON must leave
+                # the replacement deadline and climate state alone.
+                simulated_now = feedback_at
+                await run_scheduled(feedback_at)
+                assert len(sent) == 11 and hass.states.get(climate).state == 'off'
+                assert datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at']) == replacement_due
+
+                simulated_now = replacement_due
+                await run_scheduled(replacement_due)
+                assert len(sent) == 12 and sent[-1]['entity_id'] == remote.entity_id
+                frame = assert_daikin64_timer(sent[-1]['command'], None)
+                assert frame[2:4] == bytes.fromhex('24 17'), 'Replacement restore must send the current real clock'
+                state = hass.states.get(climate)
+                assert state.state == 'off' and not state.attributes.get('fast_off_pending')
+                assert state.attributes.get('off_timer_at') is None
+
+                track_fast.reset_mock()
+                start = replacement_due + timedelta(seconds=30)
+                simulated_now = start
+                thermostat_due = start + timedelta(seconds=60)
+                feedback_at = start + timedelta(seconds=61)
+                await hass.services.async_call(
+                    'climate', 'turn_on', {'entity_id': climate}, blocking=True,
+                )
+                assert len(sent) == 13 and sent[-1]['entity_id'] == remote.entity_id
+                assert_daikin64_timer(sent[-1]['command'], time(1), power_on=True)
+
+                track_fast.reset_mock()
+                await hass.config_entries.async_reload(result['result'].entry_id)
+                await hass.async_block_till_done()
+                assert len(sent) == 13, 'Reload must not rearm the ON timer'
+                state = hass.states.get(climate)
+                assert state.state == 'off' and state.attributes['fast_on_pending']
+                assert datetime.fromisoformat(state.attributes['on_timer_at']) == feedback_at
+
+                simulated_now = thermostat_due
+                assert not any(call.args[2] == thermostat_due for call in track_fast.call_args_list)
+                assert hass.states.get(climate).state == 'off' and len(sent) == 13
+
+                simulated_now = feedback_at
+                await run_scheduled(feedback_at)
+                assert len(sent) == 14 and sent[-1]['entity_id'] == remote.entity_id
+                frame = assert_daikin64_timer(sent[-1]['command'], None)
+                assert frame[2:4] == bytes.fromhex('25 17'), 'ON restore must send the current real clock'
+                state = hass.states.get(climate)
+                assert state.state == 'cool' and not state.attributes.get('fast_on_pending')
+                assert state.attributes.get('on_timer_at') is None
+
+                track_fast.reset_mock()
+                start = feedback_at + timedelta(seconds=30)
+                simulated_now = start
+                thermostat_due = start + timedelta(seconds=60)
+                feedback_at = start + timedelta(seconds=61)
+                await hass.services.async_call(
+                    'climate', 'turn_off', {'entity_id': climate}, blocking=True,
+                )
+                assert len(sent) == 15 and sent[-1]['entity_id'] == remote.entity_id
+                frame = assert_daikin64_timer(sent[-1]['command'], time(1))
                 assert frame[2:4] == bytes.fromhex('59 00')
                 state = hass.states.get(climate)
                 assert state.state == 'cool' and state.attributes['fast_off_pending']
@@ -265,13 +356,13 @@ async def main():
                     'climate', 'set_hvac_mode', {'entity_id': climate, 'hvac_mode': 'off'},
                     blocking=True,
                 )
-                assert len(sent) == 10, 'A repeated Fast OFF must not rearm the thermostat'
+                assert len(sent) == 15, 'A repeated Fast OFF must not rearm the thermostat'
                 assert datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at']) == feedback_at
 
                 track_fast.reset_mock()
                 await hass.config_entries.async_reload(result['result'].entry_id)
                 await hass.async_block_till_done()
-                assert len(sent) == 10, 'Reload must not resend the synthetic clock'
+                assert len(sent) == 15, 'Reload must not resend the synthetic clock'
                 state = hass.states.get(climate)
                 assert state.attributes['fast_off_pending']
                 assert datetime.fromisoformat(state.attributes['off_timer_at']) == feedback_at
@@ -279,13 +370,13 @@ async def main():
                 simulated_now = thermostat_due
                 assert not any(call.args[2] == thermostat_due for call in track_fast.call_args_list)
                 assert hass.states.get(climate).state == 'cool'
-                assert len(sent) == 10, 'The native thermostat determines when to turn off'
+                assert len(sent) == 15, 'The native thermostat determines when to turn off'
 
                 simulated_now = feedback_at
                 await run_scheduled(feedback_at)
-                assert len(sent) == 11 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_off_timer(sent[-1]['command'], None)
-                assert frame[2:4] == bytes.fromhex('24 17'), 'Restore must send the current real clock'
+                assert len(sent) == 16 and sent[-1]['entity_id'] == remote.entity_id
+                frame = assert_daikin64_timer(sent[-1]['command'], None)
+                assert frame[2:4] == bytes.fromhex('27 17'), 'OFF restore must send the current real clock'
                 state = hass.states.get(climate)
                 assert state.state == 'off' and not state.attributes.get('fast_off_pending')
                 assert state.attributes.get('off_timer_at') is None
@@ -293,7 +384,7 @@ async def main():
             await hass.services.async_call(
                 'climate', 'turn_off', {'entity_id': lg_climate.entity_id}, blocking=True,
             )
-            assert len(sent) == 12 and sent[-1]['entity_id'] == remote2.entity_id
+            assert len(sent) == 17 and sent[-1]['entity_id'] == remote2.entity_id
             assert hass.states.get(lg_climate.entity_id).state == 'off'
             assert not hass.states.get(lg_climate.entity_id).attributes.get('fast_off_pending')
             lg_off_command = sent[-1]['command']
@@ -302,7 +393,7 @@ async def main():
                 'daikin_ir_manager', 'set_off_timer',
                 {'entity_id': lg_climate.entity_id, 'time': target_time}, blocking=True,
             )
-            assert len(sent) == 12
+            assert len(sent) == 17
             lg_due = datetime.fromisoformat(hass.states.get(lg_climate.entity_id).attributes['off_timer_at'])
             with (
                 patch.object(dt_util, 'now', return_value=lg_due),
@@ -310,7 +401,7 @@ async def main():
             ):
                 await hass.config_entries.async_reload(flow['result'].entry_id)
                 await hass.async_block_till_done()
-            assert len(sent) == 13 and sent[-1]['entity_id'] == remote2.entity_id
+            assert len(sent) == 18 and sent[-1]['entity_id'] == remote2.entity_id
             assert sent[-1]['command'] == lg_off_command, 'An overdue LG timer must send the normal discrete OFF'
             assert hass.states.get(lg_climate.entity_id).attributes.get('off_timer_at') is None
             assert hass.states.get(climate).attributes.get('off_timer_at') is None
@@ -323,7 +414,7 @@ async def main():
             assert not hass.config_entries.async_entries('daikin_ir_manager')
             assert asset.is_file()
             assert len([r for r in resources.async_items() if r['url'].startswith('/local/home-assistant-ir-manager/')])==1
-            print('PASS: real HA brand/model flow, AC naming/rename, direct control without status setup, reload continuity, two-brand isolation, native send routing, native and scheduled discrete OFF, Fast OFF and clock restoration, automatic dashboard response')
+            print('PASS: real HA brand/model flow, AC naming/rename, direct control without status setup, reload continuity, two-brand isolation, native send routing, native and scheduled discrete OFF, Fast ON/OFF and clock restoration, automatic dashboard response')
         finally:
             await hass.async_stop()
 

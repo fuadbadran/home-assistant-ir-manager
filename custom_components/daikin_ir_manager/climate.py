@@ -16,12 +16,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.unit_conversion import TemperatureConverter
 from homeassistant.util import dt as dt_util
 from .const import BRC51D66_PROFILE, DOMAIN
-from .daikin64_timer import build_off_timer
+from .daikin64_timer import build_off_timer, build_on_timer
 from .discovery import resolve
 from .engine import Belief, Controller
 
 _LOGGER = logging.getLogger(__name__)
-_FAST_OFF_FEEDBACK_DELAY = timedelta(seconds=61)
+_POWER_TIMER_FEEDBACK_DELAY = timedelta(seconds=61)
 _RESTORE_RETRY = timedelta(seconds=30)
 
 
@@ -29,6 +29,7 @@ _RESTORE_RETRY = timedelta(seconds=30)
 class ClockRestore:
     due: datetime
     command: str
+    turn_on: bool = False
 
 
 def _next_off_slot(now: datetime, requested: clock_time | None) -> datetime:
@@ -74,8 +75,9 @@ class DaikinClimate(ClimateEntity):
         self._store=Store(hass,1,f'{DOMAIN}.{self.unique_id}')
         self._entry=entry
         self._operation_lock = Lock()
-        self._off_timer_at: datetime | None = None
-        self._off_timer_unsubscribe = None
+        self._power_timer_at: datetime | None = None
+        self._timer_turns_on = False
+        self._power_timer_unsubscribe = None
         self._clock_restore: ClockRestore | None = None
         self._clock_restore_unsubscribe = None
 
@@ -132,7 +134,7 @@ class DaikinClimate(ClimateEntity):
         return self.controller.fans()
 
     @property
-    def _native_off_timer(self):
+    def _native_power_timer(self):
         return self.binding['profile'] == BRC51D66_PROFILE
 
     @property
@@ -151,14 +153,17 @@ class DaikinClimate(ClimateEntity):
                 'remote_entity':resolve(self.hass,self.binding,'remote'),
                 'temperature_entity':resolve(self.hass,self.binding,'temperature'),
                 'humidity_entity':resolve(self.hass,self.binding,'humidity')}
-        if self._native_off_timer or self._explicit_off:
+        if self._native_power_timer or self._explicit_off:
             attributes['off_timer_supported'] = True
-            if self._off_timer_at is not None:
-                attributes['off_timer_at'] = self._off_timer_at.isoformat()
-        if self._native_off_timer:
+            if self._power_timer_at is not None:
+                timer_key = 'on_timer_at' if self._timer_turns_on else 'off_timer_at'
+                attributes[timer_key] = self._power_timer_at.isoformat()
+        if self._native_power_timer:
+            attributes['fast_on_supported'] = True
             attributes['fast_off_supported'] = True
         if self._clock_restore is not None:
-            attributes['fast_off_pending'] = True
+            pending_key = 'fast_on_pending' if self._clock_restore.turn_on else 'fast_off_pending'
+            attributes[pending_key] = True
         return attributes
 
     async def async_added_to_hass(self):
@@ -173,13 +178,15 @@ class DaikinClimate(ClimateEntity):
                 self.controller.state=belief
             except (TypeError,KeyError,ValueError):
                 pass
-            if self.binding['profile'] == BRC51D66_PROFILE or self._explicit_off:
-                timer = saved.get('off_timer_at')
+            if self._native_power_timer or self._explicit_off:
+                on_timer = saved.get('on_timer_at') if self._native_power_timer else None
+                timer = on_timer or saved.get('off_timer_at')
                 if isinstance(timer, str):
                     try:
                         when = datetime.fromisoformat(timer)
                         if when.tzinfo is not None:
-                            self._off_timer_at = when
+                            self._power_timer_at = when
+                            self._timer_turns_on = on_timer is not None
                     except ValueError:
                         pass
         if saved and isinstance(restore := saved.get('clock_restore'), dict):
@@ -187,15 +194,15 @@ class DaikinClimate(ClimateEntity):
                 due = datetime.fromisoformat(restore['due'])
                 command = restore['command']
                 if due.tzinfo is not None and isinstance(command, str) and command.startswith('b64:'):
-                    self._clock_restore = ClockRestore(due, command)
+                    self._clock_restore = ClockRestore(due, command, restore.get('turn_on') is True)
             except (KeyError, TypeError, ValueError):
                 pass
         if not await self._async_finish_expired_timer():
             await self._persist(self.controller.state)
-        self.async_on_remove(self._cancel_off_timer_tracking)
+        self.async_on_remove(self._cancel_power_timer_tracking)
         self.async_on_remove(self._cancel_clock_restore_tracking)
-        if self._off_timer_unsubscribe is None:
-            self._track_off_timer()
+        if self._power_timer_unsubscribe is None:
+            self._track_power_timer()
         self._track_clock_restore()
         ids=[resolve(self.hass,self.binding,k) for k in ('remote','temperature','humidity')]
         @callback
@@ -216,11 +223,13 @@ class DaikinClimate(ClimateEntity):
 
     async def _persist(self,state):
         saved = {'profile': self.binding['profile'], 'state': asdict(state)}
-        if self._off_timer_at is not None:
-            saved['off_timer_at'] = self._off_timer_at.isoformat()
+        if self._power_timer_at is not None:
+            timer_key = 'on_timer_at' if self._timer_turns_on else 'off_timer_at'
+            saved[timer_key] = self._power_timer_at.isoformat()
         if self._clock_restore is not None:
             saved['clock_restore'] = {'due': self._clock_restore.due.isoformat(),
-                                      'command': self._clock_restore.command}
+                                      'command': self._clock_restore.command,
+                                      'turn_on': self._clock_restore.turn_on}
         await self._store.async_save(saved)
         # Controller exposes uncertainty immediately; final state is written again
         # after the operation commits in _apply.
@@ -233,45 +242,45 @@ class DaikinClimate(ClimateEntity):
             'entity_id':resolve(self.hass,self.binding,'remote'),'command':payload,'num_repeats':1},blocking=True,context=self._context)
 
     async def _send_control(self, payload):
-        if self._native_off_timer and self._off_timer_at is not None:
+        if self._native_power_timer and self._power_timer_at is not None and not self._timer_turns_on:
             now = dt_util.now()
-            if self._off_timer_at.timestamp() > now.timestamp():
-                target = self._off_timer_at.astimezone(now.tzinfo).time()
+            if self._power_timer_at.timestamp() > now.timestamp():
+                target = self._power_timer_at.astimezone(now.tzinfo).time()
                 payload = build_off_timer(payload, now, target, preserve_toggle=True)
         await self._send(payload)
 
     @callback
-    def _cancel_off_timer_tracking(self):
-        if self._off_timer_unsubscribe is not None:
-            self._off_timer_unsubscribe()
-            self._off_timer_unsubscribe = None
+    def _cancel_power_timer_tracking(self):
+        if self._power_timer_unsubscribe is not None:
+            self._power_timer_unsubscribe()
+            self._power_timer_unsubscribe = None
 
     @callback
-    def _track_off_timer(self, retry_at=None):
-        self._cancel_off_timer_tracking()
-        if self._off_timer_at is not None:
-            self._off_timer_unsubscribe = async_track_point_in_utc_time(
-                self.hass, self._async_off_timer_elapsed, retry_at or self._off_timer_at,
+    def _track_power_timer(self, retry_at=None):
+        self._cancel_power_timer_tracking()
+        if self._power_timer_at is not None:
+            self._power_timer_unsubscribe = async_track_point_in_utc_time(
+                self.hass, self._async_power_timer_elapsed, retry_at or self._power_timer_at,
             )
 
-    async def _async_off_timer_elapsed(self, _when):
+    async def _async_power_timer_elapsed(self, _when):
         async with self._operation_lock:
             await self._async_finish_expired_timer()
 
     async def _async_finish_expired_timer(self):
-        if self._off_timer_at is None or self._off_timer_at.timestamp() > dt_util.now().timestamp():
+        if self._power_timer_at is None or self._power_timer_at.timestamp() > dt_util.now().timestamp():
             return False
         if self._explicit_off:
             try:
                 await self.controller.apply(self._send, self._persist, power=False)
             except Exception as err:
                 _LOGGER.warning('%s: scheduled OFF could not be sent; retrying: %s', self.name, err)
-                self._track_off_timer(dt_util.utcnow() + _RESTORE_RETRY)
+                self._track_power_timer(dt_util.utcnow() + _RESTORE_RETRY)
                 return False
-        self._off_timer_at = None
-        self._cancel_off_timer_tracking()
-        # Native timers execute on the thermostat and need no additional OFF frame.
-        self.controller.state = replace(self.controller.state, power=False, known=True)
+        self._power_timer_at = None
+        self._cancel_power_timer_tracking()
+        # The thermostat executes native timers without a follow-up power frame.
+        self.controller.state = replace(self.controller.state, power=self._timer_turns_on, known=True)
         await self._persist(self.controller.state)
         return True
 
@@ -313,34 +322,39 @@ class DaikinClimate(ClimateEntity):
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
 
-    async def _async_fast_off(self, temperature=None):
+    async def _async_fast_power(self, power, **settings):
         async with self._operation_lock:
             await self._async_finish_expired_timer()
-            if self._clock_restore is not None:
-                return
-            if self._off_timer_at is not None:
-                raise ServiceValidationError('Cancel the active OFF timer before using one-minute OFF')
             if not self.available:
                 raise HomeAssistantError('Tuya Local IR device is offline; check its power and Wi-Fi')
-            state = self.controller.state
-            if temperature is not None:
-                state = replace(state, temperature=temperature)
+            state = replace(self.controller.state, **settings)
+            if 'mode' in settings and state.fan not in (fans := self.controller.fans(state.mode)):
+                state.fan = fans[0]
             command = self._neutral_command(state)
+            previous_restore = self._clock_restore
+            if (self._power_timer_at is not None and previous_restore is not None
+                and previous_restore.turn_on == power and previous_restore.command == command):
+                return
             now = dt_util.now()
             synthetic = now.replace(hour=0, minute=59, second=0, microsecond=0)
+            build_timer = build_on_timer if power else build_off_timer
             try:
-                payload = build_off_timer(command, synthetic, clock_time(1, 0))
+                payload = build_timer(command, synthetic, clock_time(1, 0))
             except ValueError as err:
                 raise HomeAssistantError(str(err)) from err
 
-            # Journal clock recovery before transmitting, even if the send fails
-            # ambiguously or Home Assistant restarts before it returns.
-            self._clock_restore = ClockRestore(now.astimezone(UTC) + timedelta(seconds=90), command)
+            # This command replaces an older timer on the thermostat. Journal
+            # clock recovery and discard its old feedback deadline before IO.
+            previous_deadline = self._power_timer_at
+            self._power_timer_at = None
+            self._clock_restore = ClockRestore(now.astimezone(UTC) + timedelta(seconds=90), command, power)
             try:
                 await self._persist(self.controller.state)
             except Exception:
-                self._clock_restore = None
+                self._power_timer_at = previous_deadline
+                self._clock_restore = previous_restore
                 raise
+            self._track_power_timer()
             self._track_clock_restore()
             try:
                 async with timeout(15):
@@ -348,12 +362,13 @@ class DaikinClimate(ClimateEntity):
             except TimeoutError as err:
                 raise HomeAssistantError('IR send timed out. Clock restoration will still be attempted.') from err
 
-            # Give the thermostat's one-minute timer time to run before
-            # reporting OFF and clearing its timer with the clock restore.
-            self._off_timer_at = dt_util.now().astimezone(UTC) + _FAST_OFF_FEEDBACK_DELAY
-            self._clock_restore = ClockRestore(self._off_timer_at, command)
+            # Give the native timer time to run before reporting its result
+            # and clearing the timer with the clock restore.
+            self._power_timer_at = dt_util.now().astimezone(UTC) + _POWER_TIMER_FEEDBACK_DELAY
+            self._timer_turns_on = power
+            self._clock_restore = ClockRestore(self._power_timer_at, command, power)
             self.controller.state = state
-            self._track_off_timer()
+            self._track_power_timer()
             self._track_clock_restore()
             await self._persist(state)
 
@@ -362,20 +377,20 @@ class DaikinClimate(ClimateEntity):
         await self._async_update_off_timer(time, cancel=False)
 
     async def async_cancel_off_timer(self):
-        """Clear the native schedule without sending a power transition."""
+        """Clear the scheduled power change without toggling power."""
         await self._async_update_off_timer(None, cancel=True)
 
     async def _async_update_off_timer(self, requested, *, cancel):
-        if not (self._native_off_timer or self._explicit_off or (cancel and self._clock_restore)):
+        if not (self._native_power_timer or self._explicit_off or (cancel and self._clock_restore)):
             raise ServiceValidationError('This AC does not have a supported OFF timer')
         async with self._operation_lock:
             if not cancel or not self._explicit_off:
                 await self._async_finish_expired_timer()
             if self._clock_restore is not None and not cancel:
-                raise ServiceValidationError('Cancel or wait for the one-minute OFF timer first')
+                raise ServiceValidationError('Wait for the one-minute power timer to finish')
             now = dt_util.now()
             when = None if cancel else _next_off_slot(now, requested)
-            if self._native_off_timer or self._clock_restore is not None:
+            if self._native_power_timer or self._clock_restore is not None:
                 target = when.time() if when is not None else None
                 neutral = (self._clock_restore.command if self._clock_restore is not None
                            else self._neutral_command(self.controller.state))
@@ -387,19 +402,20 @@ class DaikinClimate(ClimateEntity):
             if cancel:
                 self._clock_restore = None
                 self._cancel_clock_restore_tracking()
-            self._off_timer_at = when
-            self._track_off_timer()
+            self._power_timer_at = when
+            self._timer_turns_on = False
+            self._track_power_timer()
             await self._persist(self.controller.state)
 
     async def _apply(self,**changes):
-        if self._native_off_timer and changes.get('power') is False:
-            await self._async_fast_off(changes.get('temperature'))
+        if self._native_power_timer and 'power' in changes:
+            await self._async_fast_power(**changes)
             return
         try:
             async with self._operation_lock:
                 await self._async_finish_expired_timer()
                 if self._clock_restore is not None:
-                    raise ServiceValidationError('Cancel or wait for the one-minute OFF timer first')
+                    raise ServiceValidationError('Wait for the one-minute power timer to finish')
                 await self.controller.apply(self._send_control,self._persist,**changes)
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err

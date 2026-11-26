@@ -15,8 +15,8 @@ set_off_timer:
       selector:
         time:
 cancel_off_timer:
-  name: Cancel AC OFF timer
-  description: Clear the scheduled shutdown for a supported AC. For a BRC51D66, this also restores the clock when needed.
+  name: Cancel AC power timer
+  description: Clear the scheduled power action for a supported AC. For a BRC51D66, this also restores the clock when needed.
   target:
     entity:
       integration: daikin_ir_manager
