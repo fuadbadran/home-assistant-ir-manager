@@ -21,8 +21,7 @@ from .discovery import resolve
 from .engine import Belief, Controller
 
 _LOGGER = logging.getLogger(__name__)
-_FAST_OFF_DELAY = timedelta(minutes=1)
-_CLOCK_RESTORE_DELAY = timedelta(seconds=10)
+_FAST_OFF_FEEDBACK_DELAY = timedelta(seconds=61)
 _RESTORE_RETRY = timedelta(seconds=30)
 
 
@@ -349,8 +348,10 @@ class DaikinClimate(ClimateEntity):
             except TimeoutError as err:
                 raise HomeAssistantError('IR send timed out. Clock restoration will still be attempted.') from err
 
-            self._off_timer_at = dt_util.now().astimezone(UTC) + _FAST_OFF_DELAY
-            self._clock_restore = ClockRestore(self._off_timer_at + _CLOCK_RESTORE_DELAY, command)
+            # Give the thermostat's one-minute timer time to run before
+            # reporting OFF and clearing its timer with the clock restore.
+            self._off_timer_at = dt_util.now().astimezone(UTC) + _FAST_OFF_FEEDBACK_DELAY
+            self._clock_restore = ClockRestore(self._off_timer_at, command)
             self.controller.state = state
             self._track_off_timer()
             self._track_clock_restore()

@@ -234,8 +234,8 @@ async def main():
 
             start = dt_util.now().replace(hour=17, minute=23, second=12, microsecond=0)
             simulated_now = start
-            due = start + timedelta(seconds=60)
-            restore_at = start + timedelta(seconds=70)
+            thermostat_due = start + timedelta(seconds=60)
+            feedback_at = start + timedelta(seconds=61)
             with (
                 patch.object(dt_util, 'now', side_effect=lambda *args, **kwargs: simulated_now),
                 patch.object(dt_util, 'utcnow', side_effect=lambda: simulated_now.astimezone(UTC)),
@@ -244,9 +244,10 @@ async def main():
                 async def run_scheduled(when):
                     matches = [call.args[1] for call in track_fast.call_args_list if call.args[2] == when]
                     assert matches, f'No callback scheduled for {when.isoformat()}'
-                    pending = matches[-1](when)
-                    if isawaitable(pending):
-                        await pending
+                    for callback in reversed(matches):
+                        pending = callback(when)
+                        if isawaitable(pending):
+                            await pending
                     await hass.async_block_till_done()
 
                 await hass.services.async_call(
@@ -257,7 +258,7 @@ async def main():
                 assert frame[2:4] == bytes.fromhex('59 00')
                 state = hass.states.get(climate)
                 assert state.state == 'cool' and state.attributes['fast_off_pending']
-                assert datetime.fromisoformat(state.attributes['off_timer_at']) == due
+                assert datetime.fromisoformat(state.attributes['off_timer_at']) == feedback_at
 
                 simulated_now = start + timedelta(seconds=15)
                 await hass.services.async_call(
@@ -265,7 +266,7 @@ async def main():
                     blocking=True,
                 )
                 assert len(sent) == 10, 'A repeated Fast OFF must not rearm the thermostat'
-                assert datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at']) == due
+                assert datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at']) == feedback_at
 
                 track_fast.reset_mock()
                 await hass.config_entries.async_reload(result['result'].entry_id)
@@ -273,16 +274,15 @@ async def main():
                 assert len(sent) == 10, 'Reload must not resend the synthetic clock'
                 state = hass.states.get(climate)
                 assert state.attributes['fast_off_pending']
-                assert datetime.fromisoformat(state.attributes['off_timer_at']) == due
+                assert datetime.fromisoformat(state.attributes['off_timer_at']) == feedback_at
 
-                simulated_now = due
-                await run_scheduled(due)
+                simulated_now = thermostat_due
+                assert not any(call.args[2] == thermostat_due for call in track_fast.call_args_list)
+                assert hass.states.get(climate).state == 'cool'
                 assert len(sent) == 10, 'The native thermostat determines when to turn off'
-                state = hass.states.get(climate)
-                assert state.state == 'off' and state.attributes['fast_off_pending']
 
-                simulated_now = restore_at
-                await run_scheduled(restore_at)
+                simulated_now = feedback_at
+                await run_scheduled(feedback_at)
                 assert len(sent) == 11 and sent[-1]['entity_id'] == remote.entity_id
                 frame = assert_daikin64_off_timer(sent[-1]['command'], None)
                 assert frame[2:4] == bytes.fromhex('24 17'), 'Restore must send the current real clock'

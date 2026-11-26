@@ -66,7 +66,7 @@ A temperature/fan request sends the selected operating settings immediately. Roo
 ### Turn off a Daikin BRC51D66
 
 1. Select file **1102** when adding or configuring a compatible AC. All existing and future entries using this file get one-minute OFF automatically. The sequence was verified on the Daikin BRC51D66.
-2. Use **OFF** on the remote or Home Assistant's normal climate OFF action. The thermostat schedules shutdown in about one minute using a temporary clock setting. Home Assistant sends a clock restoration frame about 70 seconds later and resumes pending restoration after a restart.
+2. Use **OFF** on the remote or Home Assistant's normal climate OFF action. The thermostat schedules shutdown in about one minute using a temporary clock setting. About 61 seconds after sending OFF, Home Assistant records assumed OFF and sends the actual local time. It resumes pending restoration after a restart.
 3. Check the thermostat's power and clock on the first test. **Cancel timer** is available during the countdown and clock restoration. IR provides no physical confirmation of the power state or clock.
 
 ### Schedule a later shutdown

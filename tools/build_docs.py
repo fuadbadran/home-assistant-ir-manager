@@ -81,7 +81,7 @@ Room temperature and humidity come from linked sensors. Missing values display `
 
 The one-minute OFF behavior applies to every existing and newly added AC using file **1102**. The sequence was verified on the Daikin BRC51D66. Check compatibility before using file 1102 with a different thermostat model.
 
-The remote's **OFF** button and the standard Home Assistant climate OFF action schedule shutdown in about one minute using the native timer. Home Assistant temporarily changes the thermostat clock and sends a frame to restore the actual local time about 70 seconds later. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to cancel the shutdown before it runs or retry clock restoration if it is still pending. Other remote controls pause during restoration.
+The remote's **OFF** button and the standard Home Assistant climate OFF action schedule shutdown in about one minute using the native timer. Home Assistant temporarily changes the thermostat clock. About 61 seconds after sending OFF, Home Assistant records assumed OFF and sends the actual local time to restore the clock. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to cancel the shutdown before it runs or retry clock restoration if it is still pending. Other remote controls pause during restoration.
 
 Open **Off timer** to schedule a separate shutdown on the hour or half-hour. On a BRC51D66, the thermostat runs the schedule and Home Assistant records assumed OFF at the scheduled time. If this timer is already set, cancel it before using **OFF** for a one-minute shutdown.
 
@@ -176,7 +176,7 @@ A temperature/fan request sends the selected operating settings immediately. Roo
 ### Turn off a Daikin BRC51D66
 
 1. Select file **1102** when adding or configuring a compatible AC. All existing and future entries using this file get one-minute OFF automatically. The sequence was verified on the Daikin BRC51D66.
-2. Use **OFF** on the remote or Home Assistant's normal climate OFF action. The thermostat schedules shutdown in about one minute using a temporary clock setting. Home Assistant sends a clock restoration frame about 70 seconds later and resumes pending restoration after a restart.
+2. Use **OFF** on the remote or Home Assistant's normal climate OFF action. The thermostat schedules shutdown in about one minute using a temporary clock setting. About 61 seconds after sending OFF, Home Assistant records assumed OFF and sends the actual local time. It resumes pending restoration after a restart.
 3. Check the thermostat's power and clock on the first test. **Cancel timer** is available during the countdown and clock restoration. IR provides no physical confirmation of the power state or clock.
 
 ### Schedule a later shutdown
