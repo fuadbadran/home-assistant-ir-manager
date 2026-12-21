@@ -42,6 +42,12 @@ In standard dashboard storage mode, the UI resource is registered persistently. 
 
 The blue button opens setup **after installation**; it does not download private code. [Standard HACS does not support private repositories](https://www.hacs.xyz/docs/faq/private_repositories/). The repository remains private.
 
+## Automatic IR definition recovery
+
+When an enabled Tuya Local entry uses the custom `entrance_hall_ir_th` type, IR Manager checks its device definition after Home Assistant starts and every five minutes. If an update removed the file, the manager restores its verified copy, then retries only matching entries that failed setup. Healthy devices and disabled entries are left alone. Recovery sends no IR commands and does not rewrite AC settings or saved timers.
+
+An existing file always wins. If it differs, the backup fails verification, or the Tuya Local installation layout changes, check the Home Assistant logs. Recovery covers a missing definition and cannot guarantee compatibility with future protocol changes.
+
 ## One dashboard for all ACs
 
 Add this Manual card once. Every new AC from this integration appears automatically:
