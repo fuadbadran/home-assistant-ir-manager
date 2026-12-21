@@ -1,4 +1,4 @@
-"""Install a downloaded private checkout. Never edits YAML or restarts HA."""
+"""Install a downloaded checkout. Never edits YAML or restarts HA."""
 import argparse
 from datetime import datetime, timezone
 from pathlib import Path
