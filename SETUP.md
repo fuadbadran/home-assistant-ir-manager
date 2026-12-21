@@ -1,6 +1,8 @@
-# Setup: Home Assistant IR Manager by Fuad Badran
+# Home Assistant IR Manager setup
 
-[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
+[![Open IR Manager in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuadbadran&repository=home-assistant-ir-manager&category=integration) &nbsp; [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
+
+Requires Home Assistant 2026.11.0 or newer and [Tuya Local](https://github.com/make-all/tuya-local).
 
 ## 1. Prepare your IR devices
 
@@ -11,14 +13,19 @@
 
 ## 2. Download and install
 
-1. Sign into the GitHub account that owns this private repository.
-2. Download the [current code ZIP](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) from the existing repository.
-3. Extract it, open the outer `home-assistant-ir-manager-main` folder, and copy `custom_components/daikin_ir_manager` into `/config/custom_components/` using your normal Home Assistant file-access method.
-4. Confirm this exact file exists: `/config/custom_components/daikin_ir_manager/manifest.json`. Avoid an extra nested ZIP folder.
-5. Restart Home Assistant once and refresh the browser.
-6. Click **Add to Home Assistant** above, or use **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
+### Marketplace
 
-The button opens the wizard after installation; it does not download private GitHub files. Standard HACS cannot install private repositories.
+1. Select **Open in Marketplace** above and confirm your Home Assistant instance.
+2. If prompted, add the custom repository as an **Integration**. You can also add `https://github.com/fuadbadran/home-assistant-ir-manager` under **Settings → Marketplace → ⋮ → Custom repositories**.
+3. Download **Home Assistant IR Manager by Fuad Badran** and restart Home Assistant.
+
+### Manual installation
+
+1. Download the [current code ZIP](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) and extract it.
+2. Copy `custom_components/daikin_ir_manager` into `/config/custom_components/`. The manifest should be at `/config/custom_components/daikin_ir_manager/manifest.json`.
+3. Restart Home Assistant and refresh your browser.
+
+After either installation, select **Add to Home Assistant** above or use **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
 
 For an existing installation, back up the current component folder and replace that folder's files with this version. Keep the same folder/domain and your existing entries; do not delete working remotes.
 
@@ -85,7 +92,7 @@ Changing the display name keeps the existing entity ID stable. Adding a new AC c
 
 | Problem | Check |
 |---|---|
-| GitHub shows 404 | Sign into the repository owner's account. The repository is Private. |
+| Missing from Marketplace search | Open the Marketplace link above or add the custom repository manually. |
 | Integration is missing | Check the folder and manifest path, restart HA and inspect its logs. |
 | No IR device is listed | It must have an enabled Tuya Local remote entity and not already be bound here. |
 | A new AC does not appear | Use the automatic manager card above; a single-AC card shows only its specified entity. |

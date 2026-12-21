@@ -2,29 +2,28 @@
 
 ![AC brands background](docs/brand-banner.svg)
 
-**Private · local IR control · one named climate entity per AC.**
+Control your air conditioners from Home Assistant with a Tuya Local IR hub. Get a separate climate entity for each AC, a dashboard that grows as you add rooms, and optional temperature and humidity readings.
 
-[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
+[![Open IR Manager in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuadbadran&repository=home-assistant-ir-manager&category=integration) &nbsp; [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Download current code · v0.2.9**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md) · [**All profiles**](PROFILES.md) · [**Download source · 0.2.9**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip)
 
-Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
+## Quick start
+
+1. Use Home Assistant **2026.11.0 or newer**. Set up each IR hub in [Tuya Local](https://github.com/make-all/tuya-local) and confirm its `remote` entity is available.
+2. Select **Open in Marketplace** above. If prompted, add this repository as an **Integration**. Download it and restart Home Assistant.
+3. Select **Add to Home Assistant** above. Choose **IR hub → brand → model → AC name, limits and sensors**. Save to create the climate entity.
+4. [Add the dashboard card](#one-dashboard-for-all-acs) once to see all your ACs.
+
+If the Marketplace link does not open, go to **Settings → Marketplace → ⋮ → Custom repositories**. Enter `https://github.com/fuadbadran/home-assistant-ir-manager` and choose **Integration**. [Manual installation](SETUP.md#2-download-and-install) also works.
+
+## Remote controls
 
 The manager dashboard automatically shows every AC you add. Its normal remote contains temperature, humidity, ON/OFF, mode and fan controls. Fan speed opens a visual picker with compact fan icons and an Auto fan symbol and a selected-speed checkmark. AC configuration stays in Devices & services.
 
 Large **− / +** buttons adjust the target temperature. Room temperature and humidity use larger, separate readings. Fan speeds have friendly names such as Auto, Low, Medium and High while keeping the original IR command keys unchanged.
 
 In standard dashboard storage mode, the UI resource is registered persistently. Removing all AC entries no longer leaves an empty manager dashboard with a missing-card error after restart.
-
-## Install once
-
-1. Add your IR hubs to **Tuya Local** first. Each needs an enabled, available `remote` entity.
-2. Sign into your GitHub account and download the **current code ZIP** above.
-3. Extract it and copy `custom_components/daikin_ir_manager` into `/config/custom_components/`. The final path must include `/config/custom_components/daikin_ir_manager/manifest.json`.
-4. Restart Home Assistant, then use **Add to Home Assistant** above or **Settings → Devices & services → Add integration → Home Assistant IR Manager by Fuad Badran**.
-5. Follow [SETUP.md](SETUP.md) to name your AC, link sensors and add the manager card.
-
-The blue button opens setup **after installation**; it does not download private code. [Standard HACS does not support private repositories](https://www.hacs.xyz/docs/faq/private_repositories/). The repository remains private.
 
 ## Automatic IR definition recovery
 
@@ -93,6 +92,8 @@ node --check custom_components/daikin_ir_manager/frontend/remote-card.js
 python tools/package.py
 ```
 
-The existing `daikin_ir_manager` component folder, service domain and card types are retained for compatibility. Existing config entries and entity unique IDs remain valid. The GitHub repository has a new name; existing links redirect. No Tuya keys, Home Assistant tokens or private project configurations belong in this repository.
+The existing `daikin_ir_manager` component folder, service domain and card types are retained for compatibility. Existing config entries and entity unique IDs remain valid. Please remove device keys, tokens, addresses and personal data before sharing diagnostics in an issue.
+
+This community integration is maintained independently by Fuad Badran. [Third-party notices](custom_components/daikin_ir_manager/THIRD_PARTY_NOTICES.txt) cover derived IR profiles and the Tuya Local device mapping.
 
 Original code: MIT, copyright Fuad Badran. SmartIR-derived profile data: MIT, copyright Vassilis Panos; see [LICENSE-SmartIR](LICENSE-SmartIR). Sources: [SmartIR model catalog](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md), [Home Assistant climate API](https://developers.home-assistant.io/docs/core/entity/climate/), [Tuya Local](https://github.com/make-all/tuya-local).
