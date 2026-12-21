@@ -6,7 +6,7 @@
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Download current code · v0.2.8**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
+[**Download current code · v0.2.9**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip) · [**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md)
 
 Add existing Tuya Local IR devices to Home Assistant as independent AC controls. Choose **IR device → AC brand → model → AC name, temperature limits and sensors**. Your chosen AC name appears in Entities, the integration entry and the remote. It is independent of the IR hub's name.
 
@@ -25,6 +25,12 @@ In standard dashboard storage mode, the UI resource is registered persistently. 
 5. Follow [SETUP.md](SETUP.md) to name your AC, link sensors and add the manager card.
 
 The blue button opens setup **after installation**; it does not download private code. [Standard HACS does not support private repositories](https://www.hacs.xyz/docs/faq/private_repositories/). The repository remains private.
+
+## Automatic IR definition recovery
+
+When an enabled Tuya Local entry uses the custom `entrance_hall_ir_th` type, IR Manager checks its device definition after Home Assistant starts and every five minutes. If an update removed the file, the manager restores its verified copy, then retries only matching entries that failed setup. Healthy devices and disabled entries are left alone. Recovery sends no IR commands and does not rewrite AC settings or saved timers.
+
+An existing file always wins. If it differs, the backup fails verification, or the Tuya Local installation layout changes, check the Home Assistant logs. Recovery covers a missing definition and cannot guarantee compatibility with future protocol changes.
 
 ## One dashboard for all ACs
 
