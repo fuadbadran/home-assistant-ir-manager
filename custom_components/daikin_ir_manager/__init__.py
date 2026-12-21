@@ -8,6 +8,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_register_platform_entity_service
 from .const import DOMAIN, PLATFORMS, VERSION
+from .definition_guard import register_guard
 
 CONFIG_SCHEMA=cv.config_entry_only_config_schema(DOMAIN)
 
@@ -48,6 +49,7 @@ async def async_setup(hass, config):
         hass, DOMAIN, 'cancel_off_timer', entity_domain='climate',
         schema={}, func='async_cancel_off_timer',
     )
+    register_guard(hass)
     return True
 
 async def async_setup_entry(hass,entry):

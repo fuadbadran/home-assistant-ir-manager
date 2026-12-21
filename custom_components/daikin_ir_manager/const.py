@@ -1,5 +1,5 @@
 """Constants for Daikin IR Manager."""
 DOMAIN = 'daikin_ir_manager'
 PLATFORMS = ['climate']
-VERSION = '0.2.8'
+VERSION = '0.2.9'
 BRC51D66_PROFILE = '1102'

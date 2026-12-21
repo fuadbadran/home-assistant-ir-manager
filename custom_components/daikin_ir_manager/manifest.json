@@ -1,7 +1,7 @@
 {
   "domain": "daikin_ir_manager",
   "name": "Home Assistant IR Manager by Fuad Badran",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "config_flow": true,
   "dependencies": [
     "frontend",
