@@ -6,7 +6,7 @@ Control your air conditioners from Home Assistant with a Tuya Local IR hub. Get 
 
 [![Open IR Manager in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuadbadran&repository=home-assistant-ir-manager&category=integration) &nbsp; [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md) · [**All profiles**](PROFILES.md) · [**Download source · 0.2.10**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip)
+[**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md) · [**All profiles**](PROFILES.md) · [**Download release · 0.2.10**](https://github.com/fuadbadran/home-assistant-ir-manager/releases/tag/v0.2.10)
 
 ## Quick start
 
