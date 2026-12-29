@@ -11,6 +11,10 @@ Requires Home Assistant 2026.11.0 or newer and [Tuya Local](https://github.com/m
 3. Give the hub a clear name such as Living Room IR. This identifies the transmitter; you will choose a separate AC name later.
 4. Check its temperature/humidity sensors if present. Values visible only in Smart Life cannot automatically be used here.
 
+For WL-IRT (product ID `21ikckanjh9n5tzt`), update Tuya Local to **2026.12.0 or newer** and use the official `wlirt_climate_remotecontrol.yaml` device type. IR Manager no longer installs or restores custom definitions.
+
+Existing `entrance_hall_ir_th` users: take a full Home Assistant backup and separately export/record learned commands if possible (a YAML file is not a backup of learned codes). Record each hub's remote/sensor entity IDs and automations. Migrate **one hub first** in Tuya Local, using its official WL-IRT type; do not delete working entries or all hubs at once. Confirm remote availability, a known learned command, both sensors, IR Manager's bindings and one existing automation; restore from backup if necessary. Reconfigure IR Manager only if a binding changed. Then migrate the remaining hubs.
+
 ## 2. Download and install
 
 ### Marketplace
@@ -72,15 +76,15 @@ A temperature/fan request sends the selected operating settings immediately. Roo
 
 ### Turn a Daikin 1102 AC on or off
 
-1. Select file **1102** when adding or configuring a compatible AC. Existing and new entries using this file get one-minute ON and OFF automatically. The OFF sequence was verified on the Daikin BRC51D66. ON still needs on-site verification.
-2. Use **ON** or **OFF** on the remote or Home Assistant's standard climate actions. The power timer appears on the remote when the request is pending. Home Assistant records the assumed power state and starts restoring the thermostat clock about 61 seconds after sending the request. It resumes pending restoration after a restart.
-3. Check the thermostat's power and clock on the first test. Select **Cancel timer** in the power timer panel to cancel the countdown and restore the clock. If the timer has already run, cancellation restores the clock. IR provides no physical confirmation of the power state or clock.
+1. Select file **1102** for a matching AC. ON and mode changes use captured frames. Enable the native OFF timer in Configure only if **all** selected thermostats are exactly Daikin **BRC51D66**, the model on which OFF was physically verified. The option defaults off, including existing configurations and FTV20AXV14 candidates.
+2. Without this option, ON/OFF use captured toggle frames; with it, OFF uses the one-minute schedule and restores the real clock about 61 seconds after sending. IR cannot confirm the actual power state or clock.
+3. If upgrading with a pending timer, await clock restoration or use **Cancel timer**; verify the physical thermostat before sending another toggle. An old generated ON timer is not considered verified.
 
 ### Schedule a later shutdown
 
 1. Open **Off timer**, then choose **Next half-hour mark**, or select a time and press **Set timer**. Times use the Home Assistant time zone and end in `:00` or `:30`.
-2. For a BRC51D66, the thermostat runs the schedule locally. Check its timer indicator. For a profile with a separate OFF command, Home Assistant sends that command at the scheduled time.
-3. Use **Cancel timer** to clear the schedule. On a BRC51D66, pressing **ON** or **OFF** replaces the schedule with the one-minute power action.
+2. An opted-in BRC51D66 executes its OFF schedule locally. Check its timer indicator. With a discrete OFF profile, Home Assistant sends the command at the scheduled time.
+3. Use **Cancel timer** to clear the schedule. ON/settings preserve a scheduled native OFF; OFF replaces it with the one-minute shutdown. For unconfirmed legacy timers, cancel or wait before normal commands resume.
 
 ## 6. Change an AC's settings
 
@@ -102,6 +106,6 @@ Changing the display name keeps the existing entity ID stable. Adding a new AC c
 | Card is missing | Refresh the browser after installation and confirm the card type. |
 | AC does not respond | Check transmitter placement and exact model compatibility. IR reception cannot be confirmed by software alone. |
 
-Available controls depend on the profile. A BRC51D66 configured with file 1102 can use the native timer. Profiles with a separate OFF command can schedule it through Home Assistant. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
+Available controls depend on the profile. A BRC51D66 configured with file 1102 and explicit native-OFF opt-in can use the native OFF timer. Profiles with a separate OFF command can schedule it through Home Assistant. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
 
-If you manage dashboard resources in YAML instead of standard storage mode, register `/local/home-assistant-ir-manager/remote-card.js` as a `module` resource once. Standard storage-mode installations register it automatically.
+If you manage dashboard resources in YAML instead of standard storage mode, replace the old `/local/home-assistant-ir-manager/remote-card.js` resource with `/daikin_ir_manager/remote-card.js?v=0.2.10` as a `module` resource; do not add a duplicate. Update the version query when upgrading. Storage-mode installations migrate the exact old resource automatically, leaving unrelated resources and old files untouched.

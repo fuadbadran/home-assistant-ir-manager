@@ -5,7 +5,7 @@ import probatio as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
-from .const import DOMAIN
+from .const import BRC51D66_PROFILE, DOMAIN
 from .discovery import describe, remote_ids
 
 CATALOG=json.loads((Path(__file__).parent/'profiles/catalog.json').read_text())['profiles']
@@ -51,6 +51,8 @@ class SetupSteps:
             self.profile=user_input['profile']
             return await self.async_step_settings()
         note='O General: these are Fujitsu-family candidates, not confirmed O General model matches. Test your exact unit.' if self.brand=='O General' else 'Match the model number on your AC or original remote. These files need testing on your equipment.'
+        if self.brand=='Daikin':
+            note += ' File 1102 uses captured ON frames. Its native OFF timer was verified only on thermostat BRC51D66 and must be enabled explicitly in the next step.'
         return self.async_show_form(step_id='model',data_schema=vol.Schema({vol.Required('profile',default=self.profile):profile_selector(self.brand)}),description_placeholders={'brand':self.brand,'compatibility':note})
 
     async def async_step_settings(self, user_input=None):
@@ -70,6 +72,7 @@ class SetupSteps:
                 devices=[]
                 for binding in self.bindings:
                     item={**binding,'brand':self.brand,'profile':self.profile,'minimum':minimum,'maximum':maximum}
+                    item['native_off_brc51d66'] = (self.profile==BRC51D66_PROFILE and user_input.get('native_off_brc51d66') is True)
                     if len(self.bindings)==1:
                         item['name']=user_input['name'].strip()
                         for kind in ('temperature','humidity'):
@@ -99,6 +102,9 @@ class SetupSteps:
         schema.update({vol.Required('minimum',default=minimum_default):selector.NumberSelector({'min':row['min_temperature'],'max':row['max_temperature'],'step':row['step'],'mode':'box'}),
                 vol.Required('maximum',default=maximum_default):selector.NumberSelector({'min':row['min_temperature'],'max':row['max_temperature'],'step':row['step'],'mode':'box'})}
         )
+        if self.profile==BRC51D66_PROFILE:
+            confirmed = all(b.get('profile')==BRC51D66_PROFILE and b.get('native_off_brc51d66') is True for b in self.bindings)
+            schema[vol.Required('native_off_brc51d66', default=(user_input or {}).get('native_off_brc51d66',confirmed))]=selector.BooleanSelector()
         if len(self.bindings)==1:
             binding=self.bindings[0]
             for kind in ('temperature','humidity'):

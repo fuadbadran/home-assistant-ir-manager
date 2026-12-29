@@ -16,8 +16,11 @@ def install(config,backup=False):
         backup_path=root/'backups'/('daikin_ir_manager-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
         backup_path.parent.mkdir(exist_ok=True)
         shutil.copytree(target,backup_path)
-    # Merge only this component directory; do not remove any existing data.
+    # Merge only this component directory and retire the two obsolete bundled
+    # files after backing up. Never touch Tuya Local's own directories or www.
     shutil.copytree(source,target,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+    for retired in ('definition_guard.py','entrance_hall_ir_th.yaml'):
+        (target/retired).unlink(missing_ok=True)
     print(f'Installed: {target}\nNo YAML, Tuya credentials, dashboards or other components changed. Restart HA when convenient, then click Add to Home Assistant.')
 
 if __name__=='__main__':
