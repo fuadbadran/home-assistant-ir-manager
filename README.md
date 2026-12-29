@@ -6,7 +6,7 @@ Control your air conditioners from Home Assistant with a Tuya Local IR hub. Get 
 
 [![Open IR Manager in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuadbadran&repository=home-assistant-ir-manager&category=integration) &nbsp; [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)
 
-[**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md) · [**All profiles**](PROFILES.md) · [**Download source · 0.2.9**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip)
+[**Step-by-step setup**](SETUP.md) · [**Brands and models**](BRANDS.md) · [**All profiles**](PROFILES.md) · [**Download source · 0.2.10**](https://github.com/fuadbadran/home-assistant-ir-manager/archive/refs/heads/main.zip)
 
 ## Quick start
 
@@ -23,13 +23,13 @@ The manager dashboard automatically shows every AC you add. Its normal remote co
 
 Large **− / +** buttons adjust the target temperature. Room temperature and humidity use larger, separate readings. Fan speeds have friendly names such as Auto, Low, Medium and High while keeping the original IR command keys unchanged.
 
-In standard dashboard storage mode, the UI resource is registered persistently. Removing all AC entries no longer leaves an empty manager dashboard with a missing-card error after restart.
+In standard dashboard storage mode, the UI resource is registered automatically while the integration is loaded. Existing legacy resource entries are migrated to the integration-owned static path. If all integration entries are removed, reinstall or re-add the integration before using its card after a restart.
 
-## Automatic IR definition recovery
+## Tuya Local hub compatibility
 
-When an enabled Tuya Local entry uses the custom `entrance_hall_ir_th` type, IR Manager checks its device definition after Home Assistant starts and every five minutes. If an update removed the file, the manager restores its verified copy, then retries only matching entries that failed setup. Healthy devices and disabled entries are left alone. Recovery sends no IR commands and does not rewrite AC settings or saved timers.
+For the WL-IRT hub with product ID `21ikckanjh9n5tzt`, use Tuya Local **2026.12.0 or newer** and its official [WL-IRT remote control definition](https://github.com/make-all/tuya-local/blob/2026.12.0/custom_components/tuya_local/devices/wlirt_climate_remotecontrol.yaml), `wlirt_climate_remotecontrol.yaml`. IR Manager does not modify Tuya Local files or reload its entries.
 
-An existing file always wins. If it differs, the backup fails verification, or the Tuya Local installation layout changes, check the Home Assistant logs. Recovery covers a missing definition and cannot guarantee compatibility with future protocol changes.
+If an older installation uses the custom `entrance_hall_ir_th` type, [follow the migration checklist](SETUP.md#1-prepare-your-ir-devices) before updating existing hubs. Other hubs continue using their matching Tuya Local definitions.
 
 ## One dashboard for all ACs
 
@@ -62,21 +62,17 @@ Choose a brand/model, name the AC and save. Controls are available immediately, 
 
 Commands are optimistic. IR does not report the actual AC power state. The last assumed settings are restored after restart, but never presented as measured feedback. A temperature or fan request sends the selected operating settings immediately, even if the previous assumed state was OFF. Repeating a request resends its settings. Failures are reported without automatic retries; the next manual request is allowed.
 
-For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. Daikin 1102 uses native power timers for ON and OFF. Other toggle-power profiles use a power toggle for a transition or uncertain first command and a non-toggle frame for repeated settings. A toggle can invert power when the physical AC differs from the assumed state.
+For explicit-power profiles, commands contain the source file's ON/settings or OFF instruction. All toggle-power profiles, including Daikin 1102, use captured power-toggle frames for transitions or uncertain first commands and captured non-toggle frames for repeated settings. The confirmed BRC51D66 can optionally use native OFF. A toggle can invert power when the physical AC differs from the assumed state.
 
 Room temperature and humidity come from linked sensors. Missing values display `—`. Each AC has independent state and a command queue. Creating, naming or configuring an AC sends no IR.
 
-### One-minute ON and OFF with Daikin 1102
+### Optional native OFF for Daikin BRC51D66
 
-One-minute ON and OFF apply to every existing and newly added AC using file **1102**. The OFF sequence was verified on a Daikin BRC51D66. ON still needs on-site verification. Check compatibility before using file 1102 with a different thermostat model.
+File **1102** alone does not identify the thermostat model. ON, temperature, fan and mode changes use the captured frames, not generated ON timers. The native OFF sequence was verified only on a Daikin **BRC51D66** thermostat. In Configure, enable the native OFF timer only when every selected thermostat is this exact model. It defaults off for new and existing entries, including the FTV20AXV14 candidate.
 
-Use **ON** or **OFF** on the remote or the standard Home Assistant climate actions. The thermostat schedules the requested state in about one minute, including when Home Assistant already shows that state. The remote displays the pending request. Home Assistant temporarily changes the thermostat clock to schedule the action, then records the assumed power state and starts restoring the actual local time about 61 seconds after sending the request. If Home Assistant restarts, it resumes pending clock restoration when it can reach the IR hub. Use **Cancel timer** to clear the pending action and restore the clock. Temperature, mode and fan controls pause until this process finishes.
+With native OFF enabled, **OFF** schedules shutdown in about a minute and the integration restores the clock after about 61 seconds. A pending older ON/OFF clock restoration is retained across upgrades and restarts; no new generated ON timer is sent. Wait for restoration or use **Cancel timer** before sending new ON/settings. The result is assumed, not physical feedback; an older unverified ON timer leaves power knowledge uncertain.
 
-Open **Off timer** to schedule a separate shutdown on the hour or half-hour. On a BRC51D66, the thermostat runs the schedule and Home Assistant records assumed OFF at the scheduled time. Pressing **ON** or **OFF** replaces a scheduled shutdown or a pending opposite power action. Repeating the same pending action keeps its countdown.
-
-IR provides no confirmation that the thermostat received the frames or changed power.
-
-Profiles with a separate OFF command use Home Assistant to send that command at the scheduled time. Their **OFF** button sends it immediately.
+Open **Off timer** to schedule a separate shutdown on the hour or half-hour. ON/settings preserve an opted-in scheduled OFF; pressing OFF replaces it. Legacy timers on an unconfirmed thermostat can be cancelled or allowed to expire before normal commands resume. Profiles with a separate OFF command schedule through Home Assistant and send that command immediately for manual OFF.
 
 ## Validation and limits
 
@@ -94,6 +90,6 @@ python tools/package.py
 
 The existing `daikin_ir_manager` component folder, service domain and card types are retained for compatibility. Existing config entries and entity unique IDs remain valid. Please remove device keys, tokens, addresses and personal data before sharing diagnostics in an issue.
 
-This community integration is maintained independently by Fuad Badran. [Third-party notices](custom_components/daikin_ir_manager/THIRD_PARTY_NOTICES.txt) cover derived IR profiles and the Tuya Local device mapping.
+This community integration is maintained independently by Fuad Badran. [Third-party notices](custom_components/daikin_ir_manager/THIRD_PARTY_NOTICES.txt) cover derived IR profiles and previous Tuya Local mapping attribution.
 
 Original code: MIT, copyright Fuad Badran. SmartIR-derived profile data: MIT, copyright Vassilis Panos; see [LICENSE-SmartIR](LICENSE-SmartIR). Sources: [SmartIR model catalog](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md), [Home Assistant climate API](https://developers.home-assistant.io/docs/core/entity/climate/), [Tuya Local](https://github.com/make-all/tuya-local).

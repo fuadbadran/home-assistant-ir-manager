@@ -103,7 +103,7 @@ class DaikinIRRemote extends HTMLElement {
   set hass(hass){this._hass=hass;if(this.config)this.update();}
   connectedCallback(){if(this.config&&this._hass)this.updateTimers();}
   disconnectedCallback(){clearTimeout(this.timerExpiry);}
-  getCardSize(){return 7+Number(this.state?.attributes.off_timer_supported===true)+Number(Boolean(this.pendingPower));}
+  getCardSize(){return 7+Number(this.state?.attributes.off_timer_supported===true||Boolean(this.state?.attributes.off_timer_at))+Number(Boolean(this.pendingPower));}
   get pendingPower(){
     const attrs=this.state?.attributes;
     if(attrs?.fast_on_pending===true)return 'on';
@@ -118,7 +118,7 @@ class DaikinIRRemote extends HTMLElement {
     const s=this.state,a=s.attributes,unit=a.temperature_unit||'°C';
     const ready=s.state!=='unavailable';
     const powerLocked=!ready||Boolean(this.busy);
-    const locked=powerLocked||Boolean(this.pendingPower);
+    const locked=powerLocked||Boolean(this.pendingPower)||a.legacy_timer_pending===true;
     el('name').textContent=this.config.name||a.friendly_name||'AC';el('status').textContent=s.state==='unknown'?'READY':s.state.toUpperCase();
     el('target').textContent=Number.isFinite(a.temperature)?`${a.temperature}°`:'—';el('unit').textContent=`Target temperature · ${unit}`;
     el('temperature').textContent=Number.isFinite(a.current_temperature)?a.current_temperature+' '+unit:'—';
@@ -127,16 +127,16 @@ class DaikinIRRemote extends HTMLElement {
       el('note').textContent = 'IR device offline. Check its power and Wi-Fi.';
     } else if (this.pendingPower) {
       el('note').textContent = 'Temperature, mode and fan controls resume after the power timer.';
-    } else if (a.fast_on_supported === true && a.fast_off_supported === true) {
-      el('note').textContent = 'ON and OFF take about one minute.';
+    } else if (a.legacy_timer_pending === true) {
+      el('note').textContent = 'Cancel the old timer or wait for it to finish before sending commands.';
     } else if (a.fast_off_supported === true) {
       el('note').textContent = 'OFF schedules shutdown in about one minute.';
     } else {
       el('note').textContent = a.power_command_type === 'toggle'
         ? 'Assumed state · Toggle-power model' : 'Assumed IR state · Direct control';
     }
-    el('on').disabled=powerLocked;
-    el('off').disabled=powerLocked;
+    el('on').disabled=locked;
+    el('off').disabled=locked;
     for(const id of ['cooler','warmer','fan'])el(id).disabled=locked;
     el('on').classList.toggle('active',ready&&!['off','unknown'].includes(s.state));el('off').classList.toggle('active',ready&&s.state==='off');
     const speeds=fanOptions(a.fan_modes||[]),speedSignature=JSON.stringify(speeds);
@@ -154,12 +154,12 @@ class DaikinIRRemote extends HTMLElement {
     const pending=this.pendingPower;
     const offline=this.state?.state==='unavailable';
     el('powerTimer').hidden=!pending;
-    el('offTimer').hidden=attrs?.off_timer_supported!==true;
+    el('offTimer').hidden=attrs?.off_timer_supported!==true&&!attrs?.off_timer_at;
     if(pending){
       const due=Date.parse(pending==='on'?attrs.on_timer_at:attrs.off_timer_at);
       const remaining=due-Date.now();
       let status=`Turning ${pending} in about one minute`;
-      if(Number.isFinite(due)&&remaining<=0)status='Restoring thermostat clock…';
+      if(!Number.isFinite(due)||remaining<=0)status='Restoring thermostat clock…';
       if(el('powerTimerStatus').textContent!==status)el('powerTimerStatus').textContent=status;
       el('powerTimerCancel').disabled=offline||Boolean(this.busy);
       if(remaining>0&&this.isConnected){
@@ -172,12 +172,12 @@ class DaikinIRRemote extends HTMLElement {
     const remaining=expiry-Date.now();
     const active=remaining>0;
     const scheduled=Number.isFinite(expiry);
-    const scheduleDisabled=offline||Boolean(this.busy)||Boolean(pending);
+    const scheduleDisabled=offline||Boolean(this.busy)||Boolean(pending)||attrs.off_timer_supported!==true;
     const time=el('offTimerTime');
     el('offTimerNext').disabled=scheduleDisabled;
     time.disabled=scheduleDisabled;
     el('offTimerSet').disabled=scheduleDisabled||!time.value;
-    el('offTimerCancel').disabled=Boolean(this.busy)||(offline&&attrs.fast_off_supported===true);
+    el('offTimerCancel').disabled=Boolean(this.busy)||(offline&&(attrs.fast_off_supported===true||attrs.legacy_timer_pending===true));
     el('offTimerCancel').hidden=!scheduled;
     let status='';
     if(active){

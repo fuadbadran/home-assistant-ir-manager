@@ -31,7 +31,8 @@
           "minimum": "Minimum target temperature (\u00b0C)",
           "maximum": "Maximum target temperature (\u00b0C)",
           "temperature": "Room temperature sensor (optional)",
-          "humidity": "Room humidity sensor (optional)"
+          "humidity": "Room humidity sensor (optional)",
+          "native_off_brc51d66": "Enable native OFF timer only if ALL selected thermostats are Daikin BRC51D66 (verified model)"
         }
       }
     },
@@ -70,7 +71,8 @@
           "minimum": "Minimum target temperature (\u00b0C)",
           "maximum": "Maximum target temperature (\u00b0C)",
           "temperature": "Room temperature sensor (optional)",
-          "humidity": "Room humidity sensor (optional)"
+          "humidity": "Room humidity sensor (optional)",
+          "native_off_brc51d66": "Enable native OFF timer only if ALL selected thermostats are Daikin BRC51D66 (verified model)"
         }
       },
       "init": {

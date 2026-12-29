@@ -9,6 +9,7 @@ import struct
 import sys
 import tempfile
 import logging
+import json
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
@@ -54,13 +55,64 @@ async def main():
         hass=HomeAssistant(str(root))
         try:
             loader.async_setup(hass)
-            assert await async_from_config_dict({},hass) is not None
-            assert await async_setup_component(hass,'daikin_ir_manager',{})
+            # Test a deterministic fake local network; never enumerate or
+            # connect to host adapters in restricted CI environments.
+            with (
+                patch('homeassistant.components.network.network.async_load_adapters',return_value=[]),
+                patch('homeassistant.components.network.util.async_get_source_ip',return_value='127.0.0.1'),
+                # Skip unrelated default domains (voice, camera, etc.). The
+                # integration and its dependencies still run real setup.
+                patch('homeassistant.bootstrap._async_set_up_integrations'),
+            ):
+                config={'http':{'server_host':'127.0.0.1'}}
+                assert await async_from_config_dict(config,hass) is not None
+                assert await async_setup_component(hass,'daikin_ir_manager',config)
+            from custom_components.daikin_ir_manager import (
+                CARD_PATH, LEGACY_CARD_PATH, VERSION, _register_storage_resource,
+            )
+            url=f'{CARD_PATH}?v={VERSION}'
             asset=root/'www/home-assistant-ir-manager/remote-card.js'
-            assert asset.is_file()
+            assert not asset.exists(), 'Never write an asset into the user www folder'
+            routes=[r.resource.canonical for r in hass.http.app.router.routes()]
+            assert CARD_PATH in routes and LEGACY_CARD_PATH not in routes
+            assert not (root/'custom_components/daikin_ir_manager/entrance_hall_ir_th.yaml').exists()
+            assert not (root/'custom_components/daikin_ir_manager/definition_guard.py').exists()
             resources=hass.data['lovelace'].resources
             await resources.async_get_info()
-            assert any(r['url'].startswith('/local/home-assistant-ir-manager/remote-card.js?') for r in resources.async_items())
+            current=next(r for r in resources.async_items() if r['url']==url)
+            # Verify fresh install, exact legacy migration with ID retained,
+            # current+legacy duplicates, unrelated URLs, and repeated startup.
+            await resources.async_delete_item(current['id'])
+            legacy=await resources.async_create_item({'res_type':'module','url':LEGACY_CARD_PATH+'?v=0.2.9'})
+            unrelated=await resources.async_create_item({'res_type':'module','url':LEGACY_CARD_PATH+'.backup?test=1'})
+            await _register_storage_resource(hass,url)
+            assert next(r for r in resources.async_items() if r['id']==legacy['id'])['url']==url
+            duplicate=await resources.async_create_item({'res_type':'module','url':LEGACY_CARD_PATH})
+            await _register_storage_resource(hass,url)
+            await _register_storage_resource(hass,url)
+            assert [r['id'] for r in resources.async_items() if r['url']==url]==[legacy['id']]
+            assert not any(r['id']==duplicate['id'] for r in resources.async_items())
+            assert any(r['id']==unrelated['id'] for r in resources.async_items())
+            # Actual storage serialization/reload, then a second registration.
+            from homeassistant.components.lovelace.resources import ResourceStorageCollection
+            await resources.store.async_save({'items':list(resources.async_items())})
+            old_resources=resources
+            resources=ResourceStorageCollection(hass,old_resources.ll_config)
+            with patch.object(hass.data['lovelace'],'resources',resources):
+                await _register_storage_resource(hass,url)
+                assert [r['id'] for r in resources.async_items() if r['url']==url]==[legacy['id']]
+            resources=old_resources
+            # YAML dashboard resources are user managed; do not edit them.
+            with patch.object(hass.data['lovelace'],'resource_mode','yaml'):
+                before=list(resources.async_items())
+                await _register_storage_resource(hass,url)
+                assert list(resources.async_items())==before
+            assert not asset.exists()
+            # Existing /www files are deliberately left untouched during migration.
+            asset.parent.mkdir(parents=True)
+            asset.write_bytes(b'legacy user file, untouched')
+            await _register_storage_resource(hass,url)
+            assert asset.read_bytes()==b'legacy user file, untouched'
             registry=er.async_get(hass)
             remote=registry.async_get_or_create('remote','tuya_local','fake-remote-room1',suggested_object_id='ci_room1')
             hass.states.async_set(remote.entity_id,'on')
@@ -83,8 +135,10 @@ async def main():
             assert state.attributes['power_state_known'] is False
             assert state.attributes['min_temp']==18 and state.attributes['max_temp']==28
             assert state.attributes['friendly_name']=='CI Room 1'
-            assert state.attributes['fast_off_supported'] is True
-            assert state.attributes['fast_on_supported'] is True
+            assert not state.attributes.get('fast_off_supported')
+            assert not state.attributes.get('fast_on_supported')
+            assert not state.attributes.get('off_timer_supported')
+            assert result['result'].data['devices'][0]['native_off_brc51d66'] is False
             # Renaming through entry options updates the title and entity name,
             # while preserving the registry ID and stable climate entity ID.
             options=await hass.config_entries.options.async_init(result['result'].entry_id)
@@ -93,12 +147,14 @@ async def main():
             options=await hass.config_entries.options.async_configure(options['flow_id'],{'brand':'Daikin'})
             options=await hass.config_entries.options.async_configure(options['flow_id'],{'profile':'1102'})
             options=await hass.config_entries.options.async_configure(options['flow_id'],{
-                'name':'Living Room AC','minimum':18,'maximum':28,
+                'name':'Living Room AC','minimum':18,'maximum':28,'native_off_brc51d66':True,
             })
             assert options['type']=='create_entry',options
             await hass.async_block_till_done()
             assert result['result'].title=='Living Room AC'
             assert hass.states.get(climate).attributes['friendly_name']=='Living Room AC'
+            assert hass.states.get(climate).attributes['fast_off_supported'] is True
+            assert not hass.states.get(climate).attributes.get('fast_on_supported')
             sent=[]
             async def capture(call):sent.append(call.data)
             hass.services.async_register('remote','send_command',capture)
@@ -219,172 +275,157 @@ async def main():
                 assert expired.attributes['state_is_assumed'] is True
                 assert expired.attributes.get('off_timer_at') is None
 
-            # Standard ON and OFF schedule the native thermostat timer using a
-            # temporary clock. Home Assistant restores the clock at +61 s.
-            assert hass.states.get(climate).attributes['fast_off_supported'] is True
-            assert hass.states.get(climate).attributes['fast_on_supported'] is True
-            assert not lg_climate.attributes.get('fast_off_supported')
-            assert not lg_climate.attributes.get('fast_on_supported')
-            assert not hass.services.has_service('daikin_ir_manager', 'fast_off')
-            assert len(sent) == 8
-
-            start = dt_util.now().replace(hour=17, minute=23, second=12, microsecond=0)
-            simulated_now = start
-            thermostat_due = start + timedelta(seconds=60)
-            feedback_at = start + timedelta(seconds=61)
+            # ON from assumed OFF sends the exact captured toggle. Repeated
+            # ON and a mode change while assumed ON send captured neutral
+            # frames; none may set a generated native ON timer.
+            p=json.loads((root/'custom_components/daikin_ir_manager/profiles/1102.json').read_text())
+            def expected_frame(state, kind):
+                attrs=state.attributes
+                temp=attrs['temperature']
+                mode=state.state if state.state not in ('off','unknown') else attrs['last_operating_mode']
+                fan=attrs['fan_mode']
+                temp=p['metadata'].get('fixed_temperatures',{}).get(f'{mode}/{fan}',temp)
+                return p['commands'][f'{mode}/{fan}/{temp:g}'][kind]
+            async def act(name, **data):
+                await hass.services.async_call('climate',name,{'entity_id':climate,**data},blocking=True)
+            await act('turn_on')
+            assert sent[-1]['command']==expected_frame(hass.states.get(climate),'toggle')
+            assert hass.states.get(climate).state=='cool'
+            await act('turn_on')
+            assert sent[-1]['command']==expected_frame(hass.states.get(climate),'normal')
+            await act('set_hvac_mode',hvac_mode='dry')
+            assert sent[-1]['command']==expected_frame(hass.states.get(climate),'normal')
+            assert hass.states.get(climate).state=='dry'
+            assert not hass.states.get(climate).attributes.get('on_timer_at')
+            # Wait for OFF, then inject failure in the captured ON path. It
+            # must leave power uncertain and must not automatically resend.
+            start=dt_util.now().replace(hour=17,minute=23,second=12,microsecond=0)
+            simulated_now=start
+            feedback_at=start+timedelta(seconds=61)
             with (
-                patch.object(dt_util, 'now', side_effect=lambda *args, **kwargs: simulated_now),
-                patch.object(dt_util, 'utcnow', side_effect=lambda: simulated_now.astimezone(UTC)),
-                patch.object(climate_module, 'async_track_point_in_utc_time') as track_fast,
+                patch.object(dt_util,'now',side_effect=lambda *args,**kwargs:simulated_now),
+                patch.object(dt_util,'utcnow',side_effect=lambda:simulated_now.astimezone(UTC)),
+                patch.object(climate_module,'async_track_point_in_utc_time') as track_fast,
             ):
                 async def run_scheduled(when):
-                    matches = [call.args[1] for call in track_fast.call_args_list if call.args[2] == when]
-                    assert matches, f'No callback scheduled for {when.isoformat()}'
-                    for callback in reversed(matches):
-                        pending = callback(when)
-                        if isawaitable(pending):
-                            await pending
+                    matches=[c.args[1] for c in track_fast.call_args_list if c.args[2]==when]
+                    assert matches, f'No callback scheduled for {when}'
+                    for cb in reversed(matches):
+                        pending=cb(when)
+                        if isawaitable(pending): await pending
                     await hass.async_block_till_done()
-
-                await hass.services.async_call(
-                    'daikin_ir_manager', 'set_off_timer',
-                    {'entity_id': climate, 'time': '18:00'}, blocking=True,
-                )
-                manual = hass.states.get(climate)
-                assert datetime.fromisoformat(manual.attributes['off_timer_at']).hour == 18
-                assert len(sent) == 9 and sent[-1]['entity_id'] == remote.entity_id
-                assert_daikin64_timer(sent[-1]['command'], time(18))
-
-                await hass.services.async_call(
-                    'climate', 'turn_on', {'entity_id': climate}, blocking=True,
-                )
-                assert len(sent) == 10 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_timer(sent[-1]['command'], time(1), power_on=True)
-                assert frame[2:4] == bytes.fromhex('59 00')
-                state = hass.states.get(climate)
-                assert state.state == 'off' and state.attributes['fast_on_pending']
-                assert not state.attributes.get('fast_off_pending')
-                assert datetime.fromisoformat(state.attributes['on_timer_at']) == feedback_at
-                assert state.attributes.get('off_timer_at') is None
-
-                simulated_now = start + timedelta(seconds=15)
-                await hass.services.async_call(
-                    'climate', 'set_hvac_mode', {'entity_id': climate, 'hvac_mode': 'cool'},
-                    blocking=True,
-                )
-                assert len(sent) == 10, 'A repeated ON with the same settings must not rearm the thermostat'
-                assert datetime.fromisoformat(hass.states.get(climate).attributes['on_timer_at']) == feedback_at
-
-                await hass.services.async_call(
-                    'climate', 'turn_off', {'entity_id': climate}, blocking=True,
-                )
-                assert len(sent) == 11 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_timer(sent[-1]['command'], time(1))
-                assert frame[2:4] == bytes.fromhex('59 00')
-                replacement_due = simulated_now + timedelta(seconds=61)
-                state = hass.states.get(climate)
-                assert state.state == 'off' and state.attributes['fast_off_pending']
-                assert state.attributes.get('on_timer_at') is None
-                assert not state.attributes.get('fast_on_pending')
-                assert datetime.fromisoformat(state.attributes['off_timer_at']) == replacement_due
-
-                # A callback already in flight for the superseded ON must leave
-                # the replacement deadline and climate state alone.
-                simulated_now = feedback_at
-                await run_scheduled(feedback_at)
-                assert len(sent) == 11 and hass.states.get(climate).state == 'off'
-                assert datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at']) == replacement_due
-
-                simulated_now = replacement_due
-                await run_scheduled(replacement_due)
-                assert len(sent) == 12 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_timer(sent[-1]['command'], None)
-                assert frame[2:4] == bytes.fromhex('24 17'), 'Replacement restore must send the current real clock'
-                state = hass.states.get(climate)
-                assert state.state == 'off' and not state.attributes.get('fast_off_pending')
-                assert state.attributes.get('off_timer_at') is None
-
-                track_fast.reset_mock()
-                start = replacement_due + timedelta(seconds=30)
-                simulated_now = start
-                thermostat_due = start + timedelta(seconds=60)
-                feedback_at = start + timedelta(seconds=61)
-                await hass.services.async_call(
-                    'climate', 'turn_on', {'entity_id': climate}, blocking=True,
-                )
-                assert len(sent) == 13 and sent[-1]['entity_id'] == remote.entity_id
-                assert_daikin64_timer(sent[-1]['command'], time(1), power_on=True)
-
+                previous=len(sent)
+                await act('turn_off')
+                assert len(sent)==previous+1
+                frame=assert_daikin64_timer(sent[-1]['command'],time(1))
+                assert frame[2:4]==bytes.fromhex('59 00')
+                assert hass.states.get(climate).attributes['fast_off_pending']
+                await act('turn_off')
+                assert len(sent)==previous+1, 'Repeated OFF must not reset countdown'
                 track_fast.reset_mock()
                 await hass.config_entries.async_reload(result['result'].entry_id)
                 await hass.async_block_till_done()
-                assert len(sent) == 13, 'Reload must not rearm the ON timer'
-                state = hass.states.get(climate)
-                assert state.state == 'off' and state.attributes['fast_on_pending']
-                assert datetime.fromisoformat(state.attributes['on_timer_at']) == feedback_at
-
-                simulated_now = thermostat_due
-                assert not any(call.args[2] == thermostat_due for call in track_fast.call_args_list)
-                assert hass.states.get(climate).state == 'off' and len(sent) == 13
-
-                simulated_now = feedback_at
+                assert len(sent)==previous+1
+                assert hass.states.get(climate).attributes['fast_off_pending']
+                simulated_now=feedback_at
                 await run_scheduled(feedback_at)
-                assert len(sent) == 14 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_timer(sent[-1]['command'], None)
-                assert frame[2:4] == bytes.fromhex('25 17'), 'ON restore must send the current real clock'
-                state = hass.states.get(climate)
-                assert state.state == 'cool' and not state.attributes.get('fast_on_pending')
-                assert state.attributes.get('on_timer_at') is None
+                assert len(sent)==previous+2
+                frame=assert_daikin64_timer(sent[-1]['command'],None)
+                assert frame[2:4]==bytes.fromhex('24 17')
+                assert hass.states.get(climate).state=='off'
+                assert not hass.states.get(climate).attributes.get('fast_off_pending')
 
-                track_fast.reset_mock()
-                start = feedback_at + timedelta(seconds=30)
-                simulated_now = start
-                thermostat_due = start + timedelta(seconds=60)
-                feedback_at = start + timedelta(seconds=61)
-                await hass.services.async_call(
-                    'climate', 'turn_off', {'entity_id': climate}, blocking=True,
-                )
-                assert len(sent) == 15 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_timer(sent[-1]['command'], time(1))
-                assert frame[2:4] == bytes.fromhex('59 00')
-                state = hass.states.get(climate)
-                assert state.state == 'cool' and state.attributes['fast_off_pending']
-                assert datetime.fromisoformat(state.attributes['off_timer_at']) == feedback_at
+            from homeassistant.exceptions import HomeAssistantError
+            failing=[]
+            async def fail_capture(call):
+                failing.append(call.data)
+                raise HomeAssistantError('Simulated failed remote transmission')
+            hass.services.async_register('remote','send_command',fail_capture)
+            try:
+                await act('turn_on')
+            except HomeAssistantError:
+                pass
+            else:
+                raise AssertionError('Failed captured ON must report failure')
+            await hass.async_block_till_done()
+            assert len(failing)==1 and hass.states.get(climate).attributes['power_state_known'] is False
+            assert not hass.states.get(climate).attributes.get('on_timer_at')
+            hass.services.async_register('remote','send_command',capture)
+            await act('turn_on')
+            assert sent[-1]['command']==expected_frame(hass.states.get(climate),'toggle')
 
-                simulated_now = start + timedelta(seconds=15)
-                await hass.services.async_call(
-                    'climate', 'set_hvac_mode', {'entity_id': climate, 'hvac_mode': 'off'},
-                    blocking=True,
-                )
-                assert len(sent) == 15, 'A repeated Fast OFF must not rearm the thermostat'
-                assert datetime.fromisoformat(hass.states.get(climate).attributes['off_timer_at']) == feedback_at
-
-                track_fast.reset_mock()
-                await hass.config_entries.async_reload(result['result'].entry_id)
+            # Simulate an upgrade from 0.2.9 with an outstanding generated ON
+            # timer and persisted clock recovery. Opt-out is the safe default.
+            from homeassistant.helpers.storage import Store
+            entry=result['result']
+            await hass.config_entries.async_unload(entry.entry_id)
+            assert entry.state.value=='not_loaded'
+            new_devices=[{k:v for k,v in d.items() if k!='native_off_brc51d66'}
+                         for d in entry.options['devices']]
+            hass.config_entries.async_update_entry(entry,options={'devices':new_devices})
+            await hass.async_block_till_done()
+            if entry.state.value=='loaded':
+                await hass.config_entries.async_unload(entry.entry_id)
+            start=dt_util.now().replace(hour=12,minute=10,second=0,microsecond=0)
+            due=start+timedelta(seconds=61)
+            neutral=p['commands']['cool/auto/24']['normal']
+            store=Store(hass,1,f'daikin_ir_manager.{remote.id}')
+            await store.async_save({'profile':'1102','state':{'known':True,'power':False,
+                'mode':'cool','temperature':24,'fan':'auto'},'on_timer_at':due.isoformat(),
+                'clock_restore':{'due':due.isoformat(),'command':neutral,'turn_on':True}})
+            previous=len(sent)
+            simulated_now=start
+            with (
+                patch.object(dt_util,'now',side_effect=lambda *args,**kwargs:simulated_now),
+                patch.object(dt_util,'utcnow',side_effect=lambda:simulated_now.astimezone(UTC)),
+                patch.object(climate_module,'async_track_point_in_utc_time') as track_fast,
+            ):
+                assert await hass.config_entries.async_setup(entry.entry_id)
                 await hass.async_block_till_done()
-                assert len(sent) == 15, 'Reload must not resend the synthetic clock'
-                state = hass.states.get(climate)
-                assert state.attributes['fast_off_pending']
-                assert datetime.fromisoformat(state.attributes['off_timer_at']) == feedback_at
-
-                simulated_now = thermostat_due
-                assert not any(call.args[2] == thermostat_due for call in track_fast.call_args_list)
-                assert hass.states.get(climate).state == 'cool'
-                assert len(sent) == 15, 'The native thermostat determines when to turn off'
-
-                simulated_now = feedback_at
-                await run_scheduled(feedback_at)
-                assert len(sent) == 16 and sent[-1]['entity_id'] == remote.entity_id
-                frame = assert_daikin64_timer(sent[-1]['command'], None)
-                assert frame[2:4] == bytes.fromhex('27 17'), 'OFF restore must send the current real clock'
-                state = hass.states.get(climate)
-                assert state.state == 'off' and not state.attributes.get('fast_off_pending')
-                assert state.attributes.get('off_timer_at') is None
-
+                state=hass.states.get(climate)
+                assert state.attributes['fast_on_pending']
+                assert not state.attributes.get('fast_off_supported')
+                assert not state.attributes.get('off_timer_supported')
+                assert len(sent)==previous, 'Upgrade must not resend synthetic ON'
+                # A failed neutral clock restoration is safe to retry, but
+                # must not retry any generated ON or power toggle.
+                simulated_now=due
+                failed_restore=[]
+                async def fail_restore(call):
+                    failed_restore.append(call.data)
+                    raise HomeAssistantError('Simulated offline hub during clock restoration')
+                hass.services.async_register('remote','send_command',fail_restore)
+                await run_scheduled(due)
+                assert len(failed_restore)==1 and len(sent)==previous
+                assert_daikin64_timer(failed_restore[0]['command'],None)
+                assert hass.states.get(climate).attributes['fast_on_pending']
+                assert hass.states.get(climate).attributes['power_state_known'] is False
+                await hass.async_block_till_done()
+                assert len(failed_restore)==1, 'No immediate repeated transmission'
+                hass.services.async_register('remote','send_command',capture)
+                simulated_now=due+timedelta(seconds=30)
+                await run_scheduled(simulated_now)
+                assert len(sent)==previous+1
+                assert_daikin64_timer(sent[-1]['command'],None)
+                assert not hass.states.get(climate).attributes.get('fast_on_pending')
+                assert hass.states.get(climate).attributes['power_state_known'] is False
+                await act('turn_on')
+                assert sent[-1]['command']==expected_frame(hass.states.get(climate),'toggle')
+                assert not hass.states.get(climate).attributes.get('on_timer_at')
+                await act('turn_off')
+                assert sent[-1]['command']==p['commands']['cool/auto/24']['toggle']
+                assert hass.states.get(climate).state=='off'
+                try:
+                    await hass.services.async_call('daikin_ir_manager','set_off_timer',{'entity_id':climate},blocking=True)
+                except HomeAssistantError:
+                    pass
+                else:
+                    raise AssertionError('Unconfirmed 1102 must not expose native OFF schedule')
+            previous=len(sent)
             await hass.services.async_call(
                 'climate', 'turn_off', {'entity_id': lg_climate.entity_id}, blocking=True,
             )
-            assert len(sent) == 17 and sent[-1]['entity_id'] == remote2.entity_id
+            assert len(sent) == previous+1 and sent[-1]['entity_id'] == remote2.entity_id
             assert hass.states.get(lg_climate.entity_id).state == 'off'
             assert not hass.states.get(lg_climate.entity_id).attributes.get('fast_off_pending')
             lg_off_command = sent[-1]['command']
@@ -393,7 +434,7 @@ async def main():
                 'daikin_ir_manager', 'set_off_timer',
                 {'entity_id': lg_climate.entity_id, 'time': target_time}, blocking=True,
             )
-            assert len(sent) == 17
+            assert len(sent) == previous+1
             lg_due = datetime.fromisoformat(hass.states.get(lg_climate.entity_id).attributes['off_timer_at'])
             with (
                 patch.object(dt_util, 'now', return_value=lg_due),
@@ -401,20 +442,19 @@ async def main():
             ):
                 await hass.config_entries.async_reload(flow['result'].entry_id)
                 await hass.async_block_till_done()
-            assert len(sent) == 18 and sent[-1]['entity_id'] == remote2.entity_id
+            assert len(sent) == previous+2 and sent[-1]['entity_id'] == remote2.entity_id
             assert sent[-1]['command'] == lg_off_command, 'An overdue LG timer must send the normal discrete OFF'
             assert hass.states.get(lg_climate.entity_id).attributes.get('off_timer_at') is None
             assert hass.states.get(climate).attributes.get('off_timer_at') is None
 
-            # Empty dashboards keep a persistent resource and UI asset even
-            # after the user removes every entry to try setup from scratch.
+            # Removing entries in this process must not overwrite the legacy local asset.
             await hass.config_entries.async_remove(result['result'].entry_id)
             await hass.config_entries.async_remove(flow['result'].entry_id)
             await hass.async_block_till_done()
             assert not hass.config_entries.async_entries('daikin_ir_manager')
-            assert asset.is_file()
-            assert len([r for r in resources.async_items() if r['url'].startswith('/local/home-assistant-ir-manager/')])==1
-            print('PASS: real HA brand/model flow, AC naming/rename, direct control without status setup, reload continuity, two-brand isolation, native send routing, native and scheduled discrete OFF, Fast ON/OFF and clock restoration, automatic dashboard response')
+            assert asset.read_bytes()==b'legacy user file, untouched'
+            assert len([r for r in resources.async_items() if r['url']==url])==1
+            print('PASS: real HA brand/model flow, AC naming/rename, direct control without status setup, reload continuity, two-brand isolation, native send routing, native and scheduled discrete OFF, captured ON, verified-model OFF and legacy clock restoration, automatic dashboard response')
         finally:
             await hass.async_stop()
 

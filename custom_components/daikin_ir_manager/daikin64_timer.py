@@ -105,16 +105,3 @@ def build_off_timer(
     else:
         frame[_OFF_TIMER_BYTE] = timer_value
     return _encode_timer(pulses, source_bits, frame, now, "OFF")
-
-
-def build_on_timer(command: str, now: datetime, target: time) -> str:
-    """Set a native ON time using the supplied local clock and a neutral frame."""
-    timer_value = _timer_value(target, "ON")
-    pulses, source, source_bits = _decode(command)
-    if source[7] & _POWER_TOGGLE:
-        raise ValueError("Timer actions require a profile 1102 command with no power toggle")
-
-    frame = bytearray(source)
-    frame[_ON_TIMER_BYTE] = timer_value
-    frame[_OFF_TIMER_BYTE] &= ~_TIMER_ENABLED
-    return _encode_timer(pulses, source_bits, frame, now, "ON")
