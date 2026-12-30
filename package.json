@@ -1,0 +1,16 @@
+{
+  "name": "home-assistant-ir-manager-development",
+  "private": true,
+  "scripts": {
+    "lint": "eslint custom_components/daikin_ir_manager/frontend/remote-card.js tests/fan_labels.mjs",
+    "format": "prettier --write custom_components/daikin_ir_manager/frontend/remote-card.js tests/fan_labels.mjs",
+    "format:check": "prettier --check custom_components/daikin_ir_manager/frontend/remote-card.js tests/fan_labels.mjs",
+    "test": "node --check custom_components/daikin_ir_manager/frontend/remote-card.js && node tests/fan_labels.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "16.5.0",
+    "prettier": "3.8.1"
+  }
+}

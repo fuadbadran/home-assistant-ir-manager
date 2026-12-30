@@ -1,11 +1,12 @@
 """Regression checks for the HACS remediation, with a temporary installation."""
-from contextlib import redirect_stdout
-from importlib.util import spec_from_file_location, module_from_spec
+
 import io
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / 'custom_components' / 'daikin_ir_manager'
@@ -22,7 +23,9 @@ class HacsReview(unittest.TestCase):
     def test_versioned_owned_resource_in_documentation(self):
         version = json.loads((COMPONENT / 'manifest.json').read_text())['version']
         self.assertIn(f"VERSION = '{version}'", (COMPONENT / 'const.py').read_text())
-        self.assertIn(f'/daikin_ir_manager/remote-card.js?v={version}', (ROOT / 'SETUP.md').read_text())
+        self.assertIn(
+            f'/daikin_ir_manager/remote-card.js?v={version}', (ROOT / 'SETUP.md').read_text()
+        )
         self.assertIn('2026.12.0', (ROOT / 'README.md').read_text())
 
     def test_backup_and_retire_only_own_obsolete_files(self):

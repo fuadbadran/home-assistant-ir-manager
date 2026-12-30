@@ -1,21 +1,22 @@
 """Generate English release documentation from the pinned profile catalog."""
+
+import json
 from collections import Counter
 from html import escape
-import json
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]
-BASE='https://github.com/fuadbadran/home-assistant-ir-manager'
-COMPONENT=ROOT/'custom_components/daikin_ir_manager'
-version=json.loads((COMPONENT/'manifest.json').read_text())['version']
-catalog=json.loads((COMPONENT/'profiles/catalog.json').read_text())['profiles']
-offered=[r for r in catalog if r['enabled']]
-counts=Counter(r['brand'] for r in offered)
-badge='[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)'
-market='[![Open IR Manager in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuadbadran&repository=home-assistant-ir-manager&category=integration)'
-download=f'{BASE}/archive/refs/heads/main.zip'
+ROOT = Path(__file__).resolve().parents[1]
+BASE = 'https://github.com/fuadbadran/home-assistant-ir-manager'
+COMPONENT = ROOT / 'custom_components/daikin_ir_manager'
+version = json.loads((COMPONENT / 'manifest.json').read_text())['version']
+catalog = json.loads((COMPONENT / 'profiles/catalog.json').read_text())['profiles']
+offered = [r for r in catalog if r['enabled']]
+counts = Counter(r['brand'] for r in offered)
+badge = '[![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=daikin_ir_manager)'
+market = '[![Open IR Manager in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuadbadran&repository=home-assistant-ir-manager&category=integration)'
+download = f'{BASE}/archive/refs/heads/main.zip'
 
-readme=f'''# Home Assistant IR Manager by Fuad Badran
+readme = f"""# Home Assistant IR Manager by Fuad Badran
 
 ![AC brands background](docs/brand-banner.svg)
 
@@ -110,9 +111,9 @@ The existing `daikin_ir_manager` component folder, service domain and card types
 This community integration is maintained independently by Fuad Badran. [Third-party notices](custom_components/daikin_ir_manager/THIRD_PARTY_NOTICES.txt) cover derived IR profiles and previous Tuya Local mapping attribution.
 
 Original code: MIT, copyright Fuad Badran. SmartIR-derived profile data: MIT, copyright Vassilis Panos; see [LICENSE-SmartIR](LICENSE-SmartIR). Sources: [SmartIR model catalog](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md), [Home Assistant climate API](https://developers.home-assistant.io/docs/core/entity/climate/), [Tuya Local](https://github.com/make-all/tuya-local).
-'''
+"""
 
-setup=f'''# Home Assistant IR Manager setup
+setup = f"""# Home Assistant IR Manager setup
 
 {market} &nbsp; {badge}
 
@@ -223,18 +224,63 @@ Changing the display name keeps the existing entity ID stable. Adding a new AC c
 Available controls depend on the profile. A BRC51D66 configured with file 1102 and explicit native-OFF opt-in can use the native OFF timer. Profiles with a separate OFF command can schedule it through Home Assistant. Alexa is a separate Home Assistant connection you can configure later. See [BRANDS.md](BRANDS.md), [PROFILES.md](PROFILES.md) and [README.md](README.md) for coverage and test limits.
 
 If you manage dashboard resources in YAML instead of standard storage mode, replace the old `/local/home-assistant-ir-manager/remote-card.js` resource with `/daikin_ir_manager/remote-card.js?v={version}` as a `module` resource; do not add a duplicate. Update the version query when upgrading. Storage-mode installations migrate the exact old resource automatically, leaving unrelated resources and old files untouched.
-'''
+"""
 
-brands=['# UAE brand coverage','',f'{len(offered)} selectable converted profiles across {len(counts)} source brands. All are experimental until tested on the intended AC.','', '| Brand | Selectable profiles | Catalog files reviewed |','|---|---:|---:|']
+brands = [
+    '# UAE brand coverage',
+    '',
+    f'{len(offered)} selectable converted profiles across {len(counts)} source brands. All are experimental until tested on the intended AC.',
+    '',
+    '| Brand | Selectable profiles | Catalog files reviewed |',
+    '|---|---:|---:|',
+]
 for brand in sorted({r['brand'] for r in catalog}):
-    brands.append(f"| {brand} | {counts[brand]} | {sum(r['brand']==brand for r in catalog)} |")
-brands+=['','**O General:** a separate dropdown option offers the Fujitsu-family files above as candidates. This is not additional unique code coverage or confirmed O General compatibility. Select by exact AC/remote model and test. Never substitute General Electric or Super General files by name similarity.','', '**Other UAE-market brands:** Super General, Nikai, Aftron, York, SKM, Trane and Gibson are not offered because this pinned catalog does not provide verified matching model files for them. TCL/Bosch files were reviewed but none passed this converter. No compatibility is inferred from an OEM/rebadge guess. Capturing and validating the exact original remote would be needed for an unsupported unit.','', 'Exclusions include unsupported source formats, missing commands, ambiguous swing variants, invalid JSON, Fahrenheit ambiguity and timings outside the native Tuya encoding range. See [PROFILES.md](PROFILES.md).','', 'Coverage research:', '- [UAE retailer brand selection](https://uae.sharafdg.com/c/cooling_heating/air_conditioners/)', '- [UAE AC retailer brand catalog](https://theaccompany.ae/air-conditioners?brand=super-general)', '- [General/Fujitsu General UAE product catalog](https://www.generalww.com/shared/g-mea/pdf-gmea-ctlg-3mgu11-2301ea-01.pdf)', '- [SmartIR model files](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md)', '', 'Retail availability is not a popularity ranking or proof of IR compatibility. This release does not cover every AC sold in the UAE.','']
+    brands.append(f'| {brand} | {counts[brand]} | {sum(r["brand"] == brand for r in catalog)} |')
+brands += [
+    '',
+    '**O General:** a separate dropdown option offers the Fujitsu-family files above as candidates. This is not additional unique code coverage or confirmed O General compatibility. Select by exact AC/remote model and test. Never substitute General Electric or Super General files by name similarity.',
+    '',
+    '**Other UAE-market brands:** Super General, Nikai, Aftron, York, SKM, Trane and Gibson are not offered because this pinned catalog does not provide verified matching model files for them. TCL/Bosch files were reviewed but none passed this converter. No compatibility is inferred from an OEM/rebadge guess. Capturing and validating the exact original remote would be needed for an unsupported unit.',
+    '',
+    'Exclusions include unsupported source formats, missing commands, ambiguous swing variants, invalid JSON, Fahrenheit ambiguity and timings outside the native Tuya encoding range. See [PROFILES.md](PROFILES.md).',
+    '',
+    'Coverage research:',
+    '- [UAE retailer brand selection](https://uae.sharafdg.com/c/cooling_heating/air_conditioners/)',
+    '- [UAE AC retailer brand catalog](https://theaccompany.ae/air-conditioners?brand=super-general)',
+    '- [General/Fujitsu General UAE product catalog](https://www.generalww.com/shared/g-mea/pdf-gmea-ctlg-3mgu11-2301ea-01.pdf)',
+    '- [SmartIR model files](https://github.com/smartHomeHub/SmartIR/blob/master/docs/CLIMATE.md)',
+    '',
+    'Retail availability is not a popularity ranking or proof of IR compatibility. This release does not cover every AC sold in the UAE.',
+    '',
+]
 
-for name,text in [('README.md',readme),('SETUP.md',setup),('BRANDS.md','\n'.join(brands))]:
-    (ROOT/name).write_text(text,encoding='utf-8')
-(ROOT/'SETUP-AR.md').write_text('# Setup guide\n\nRead the English [setup guide](SETUP.md).\n',encoding='utf-8')
-labels=['DAIKIN','SAMSUNG','LG','MITSUBISHI','GREE','MIDEA','CARRIER','HISENSE','PANASONIC','FUJITSU','TOSHIBA','HAIER','O GENERAL','SHARP','HITACHI','AUX']
-words=''.join(f'<text x="{35+(i%4)*320}" y="{48+(i//4)*62}" fill="white" opacity="0.13" font-size="{24 if len(s)>10 else 30}" font-weight="700">{escape(s)}</text>' for i,s in enumerate(labels))
-svg=f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Home Assistant IR Manager by Fuad Badran with AC brand names in the background"><defs><linearGradient id="bg"><stop stop-color="#0a2540"/><stop offset="1" stop-color="#106b87"/></linearGradient></defs><rect width="1280" height="300" rx="28" fill="url(#bg)"/><g font-family="Arial,sans-serif">{words}<rect x="55" y="93" width="1170" height="112" rx="18" fill="#092940" opacity="0.88"/><text x="80" y="140" fill="white" font-size="40" font-weight="700">Home Assistant IR Manager</text><text x="82" y="180" fill="#8cdded" font-size="25">by Fuad Badran · Local IR control for every room</text></g></svg>'''
-(ROOT/'docs').mkdir(exist_ok=True)
-(ROOT/'docs/brand-banner.svg').write_text(svg,encoding='utf-8')
+for name, text in [('README.md', readme), ('SETUP.md', setup), ('BRANDS.md', '\n'.join(brands))]:
+    (ROOT / name).write_text(text, encoding='utf-8')
+(ROOT / 'SETUP-AR.md').write_text(
+    '# Setup guide\n\nRead the English [setup guide](SETUP.md).\n', encoding='utf-8'
+)
+labels = [
+    'DAIKIN',
+    'SAMSUNG',
+    'LG',
+    'MITSUBISHI',
+    'GREE',
+    'MIDEA',
+    'CARRIER',
+    'HISENSE',
+    'PANASONIC',
+    'FUJITSU',
+    'TOSHIBA',
+    'HAIER',
+    'O GENERAL',
+    'SHARP',
+    'HITACHI',
+    'AUX',
+]
+words = ''.join(
+    f'<text x="{35 + (i % 4) * 320}" y="{48 + (i // 4) * 62}" fill="white" opacity="0.13" font-size="{24 if len(s) > 10 else 30}" font-weight="700">{escape(s)}</text>'
+    for i, s in enumerate(labels)
+)
+svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Home Assistant IR Manager by Fuad Badran with AC brand names in the background"><defs><linearGradient id="bg"><stop stop-color="#0a2540"/><stop offset="1" stop-color="#106b87"/></linearGradient></defs><rect width="1280" height="300" rx="28" fill="url(#bg)"/><g font-family="Arial,sans-serif">{words}<rect x="55" y="93" width="1170" height="112" rx="18" fill="#092940" opacity="0.88"/><text x="80" y="140" fill="white" font-size="40" font-weight="700">Home Assistant IR Manager</text><text x="82" y="180" fill="#8cdded" font-size="25">by Fuad Badran · Local IR control for every room</text></g></svg>"""
+(ROOT / 'docs').mkdir(exist_ok=True)
+(ROOT / 'docs/brand-banner.svg').write_text(svg, encoding='utf-8')
